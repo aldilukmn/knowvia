@@ -40,6 +40,7 @@ Indeks pusat dokumentasi arsitektur, sistem desain, dan laporan implementasi pro
 | **Laporan Phase 2.1** | [`PHASE_2.1_IMPLEMENTATION_REPORT.md`](./reports/PHASE_2.1_IMPLEMENTATION_REPORT.md) | Fondasi provider riset netral, `ProviderHttpClient`, normalisasi metadata/DOI/ORCID, adapter OpenAlex, isolasi kegagalan, & 17 unit test baru |
 | **Keputusan Skema Phase 2.2** | [`PHASE_2.2_SCHEMA_DECISION.md`](./reports/PHASE_2.2_SCHEMA_DECISION.md) | Audit dan keputusan arsitektur **Opsi A** (disetujui) untuk `citationCount Int?`, `openAccess Boolean?`, dan `metadataProvenance Json?` |
 | **Laporan Phase 2.2** | [`PHASE_2.2_IMPLEMENTATION_REPORT.md`](./reports/PHASE_2.2_IMPLEMENTATION_REPORT.md) | Normalisasi kanonis, provenance versi 1 tervalidasi Zod, migrasi nullable PostgreSQL, resolusi identitas, kebijakan merge/proteksi `isCurated`, & repository transaksional |
+| **Laporan Phase 2.3** | [`PHASE_2.3_IMPLEMENTATION_REPORT.md`](./reports/PHASE_2.3_IMPLEMENTATION_REPORT.md) | Pencarian terfederasi terpadu (`/[locale]/papers`), rekonsiliasi non-persisten, *detail-triggered ingestion* idempoten, pengayaan selektif Crossref/Unpaywall, 5 API publik, & uji E2E lengkap |
 
 ---
 
@@ -87,7 +88,8 @@ docs/
     ├── PHASE_1_THEME_REGRESSION_VERIFICATION_REPORT.md
     ├── PHASE_2.1_IMPLEMENTATION_REPORT.md
     ├── PHASE_2.2_SCHEMA_DECISION.md
-    └── PHASE_2.2_IMPLEMENTATION_REPORT.md
+    ├── PHASE_2.2_IMPLEMENTATION_REPORT.md
+    └── PHASE_2.3_IMPLEMENTATION_REPORT.md
 ```
 
 ---
