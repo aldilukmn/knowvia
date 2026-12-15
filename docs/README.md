@@ -37,6 +37,7 @@ Indeks pusat dokumentasi arsitektur, sistem desain, dan laporan implementasi pro
 | **Refinement Final Phase 1.6** | [`PHASE_1.6_FINAL_REFINEMENT_REPORT.md`](./reports/PHASE_1.6_FINAL_REFINEMENT_REPORT.md) | Dokumentasi bukti RBAC Phase 1.6, perbaikan salt unik per akun demo (`prisma/seed-data.ts`), uji idempotensi seed 2x, & regresi login Chromium |
 | **Laporan Phase 1.7C** | [`PHASE_1.7C_IMPLEMENTATION_REPORT.md`](./reports/PHASE_1.7C_IMPLEMENTATION_REPORT.md) | Implementasi Theme System (Light/Dark/System, default System), skrip anti-FOUC, token Deep Charcoal WCAG AA, `ThemeSwitcher`, & uji browser |
 | **Regresi Tema Phase 1** | [`PHASE_1_THEME_REGRESSION_VERIFICATION_REPORT.md`](./reports/PHASE_1_THEME_REGRESSION_VERIFICATION_REPORT.md) | Verifikasi regresi independen Phase 1.1–1.7C pasca-Dark Mode (Light/Dark/System, Docker/DB/Redis/MinIO/BullMQ, Auth/RBAC, 100 unit test, 29 E2E, & screenshot visual) |
+| **Laporan Phase 2.1** | [`PHASE_2.1_IMPLEMENTATION_REPORT.md`](./reports/PHASE_2.1_IMPLEMENTATION_REPORT.md) | Fondasi provider riset netral, `ProviderHttpClient`, normalisasi metadata/DOI/ORCID, adapter OpenAlex, isolasi kegagalan, & 17 unit test baru |
 
 ---
 
@@ -81,7 +82,8 @@ docs/
     ├── PHASE_1_RBAC_VERIFICATION_REPORT.md
     ├── PHASE_1.6_FINAL_REFINEMENT_REPORT.md
     ├── PHASE_1.7C_IMPLEMENTATION_REPORT.md
-    └── PHASE_1_THEME_REGRESSION_VERIFICATION_REPORT.md
+    ├── PHASE_1_THEME_REGRESSION_VERIFICATION_REPORT.md
+    └── PHASE_2.1_IMPLEMENTATION_REPORT.md
 ```
 
 ---
