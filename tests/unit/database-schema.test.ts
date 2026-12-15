@@ -43,6 +43,7 @@ const EXPECTED_ENUMS = [
   "PaperRelationType",
   "FileAccessType",
   "FileScanStatus",
+  "FileExtractionStatus",
   "AnalysisType",
   "AnalysisStatus",
   "AnalysisSectionType",
@@ -63,7 +64,7 @@ describe("Knowvia Database Schema & Initial Migration (Phase 1.3)", () => {
     "prisma/migrations/20261215000000_nullable_paper_metadata_and_provenance/migration.sql",
   );
 
-  it("defines all 30 models and 13 enums from blueprint v1.1.2 with approved Phase 2.2 nullable Paper columns", () => {
+  it("defines all 30 models and 14 enums (including approved Phase 2.4B FileExtractionStatus) with approved Paper columns", () => {
     const schema = fs.readFileSync(schemaPath, "utf8");
     const modelMatches = [...schema.matchAll(/^model\s+(\w+)\s+\{/gm)].map(
       (m) => m[1],
@@ -73,7 +74,7 @@ describe("Knowvia Database Schema & Initial Migration (Phase 1.3)", () => {
     );
 
     expect(modelMatches).toHaveLength(30);
-    expect(enumMatches).toHaveLength(13);
+    expect(enumMatches).toHaveLength(14);
     expect(modelMatches).toEqual([...EXPECTED_MODELS]);
     expect(enumMatches).toEqual([...EXPECTED_ENUMS]);
     expect(schema).toContain('extensions = [vector]');

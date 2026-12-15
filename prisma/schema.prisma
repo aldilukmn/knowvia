@@ -55,6 +55,14 @@ enum FileScanStatus {
   REJECTED
 }
 
+enum FileExtractionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
 enum AnalysisType {
   PAPER_ANALYSIS
   COMPARISON
@@ -377,11 +385,18 @@ model PaperFile {
   license          String?        @db.VarChar(120)
   sourceProvider   PaperProvider? @map("source_provider")
   sourceUrl        String?        @map("source_url") @db.Text
-  scanStatus       FileScanStatus @default(PENDING) @map("scan_status")
-  scannedAt        DateTime?      @map("scanned_at") @db.Timestamptz
-  scanError        String?        @map("scan_error") @db.Text
-  uploadedBy       String?        @map("uploaded_by") @db.Uuid
-  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  scanStatus            FileScanStatus       @default(PENDING) @map("scan_status")
+  scannedAt             DateTime?            @map("scanned_at") @db.Timestamptz
+  scanError             String?              @map("scan_error") @db.Text
+  extractionStatus      FileExtractionStatus @default(PENDING) @map("extraction_status")
+  extractionMethod      String?              @map("extraction_method") @db.VarChar(32)
+  extractionArtifactKey String?              @map("extraction_artifact_key") @db.VarChar(512)
+  extractionMetadata    Json?                @map("extraction_metadata")
+  extractionError       String?              @map("extraction_error") @db.Text
+  extractionStartedAt   DateTime?            @map("extraction_started_at") @db.Timestamptz
+  extractedAt           DateTime?            @map("extracted_at") @db.Timestamptz
+  uploadedBy            String?              @map("uploaded_by") @db.Uuid
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz
 
   paper    Paper        @relation(fields: [paperId], references: [id], onDelete: Cascade)
   uploader User?        @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
@@ -391,6 +406,7 @@ model PaperFile {
   @@index([paperId])
   @@index([uploadedBy])
   @@index([paperId, checksumSha256])
+  @@index([scanStatus, extractionStatus, createdAt])
   @@map("paper_files")
 }
 

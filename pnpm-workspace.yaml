@@ -6,3 +6,4 @@ allowBuilds:
   esbuild: false
   msgpackr-extract: true
   prisma: true
+  tesseract.js: false
