@@ -1,0 +1,115 @@
+name: knowvia
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: knowvia-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-knowvia}
+      POSTGRES_USER: ${POSTGRES_USER:-knowvia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-knowvia_dev_password}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-knowvia} -d ${POSTGRES_DB:-knowvia}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - knowvia_local
+
+  redis:
+    image: redis:7-alpine
+    container_name: knowvia-redis
+    restart: unless-stopped
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - knowvia_local
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    container_name: knowvia-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-knowvia_minio_dev}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-knowvia_minio_dev_secret}
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - knowvia_local
+
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
+    container_name: knowvia-minio-init
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-knowvia_minio_dev}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-knowvia_minio_dev_secret}
+      S3_BUCKET_UPLOADS: ${S3_BUCKET_UPLOADS:-knowvia-uploads}
+      S3_BUCKET_MEDIA: ${S3_BUCKET_MEDIA:-knowvia-media}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        mc alias set knowvia-local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "knowvia-local/$$S3_BUCKET_UPLOADS"
+        mc mb --ignore-existing "knowvia-local/$$S3_BUCKET_MEDIA"
+        # Uploads must remain strictly private; public media is read-only (anonymous download)
+        mc anonymous set none "knowvia-local/$$S3_BUCKET_UPLOADS"
+        mc anonymous set download "knowvia-local/$$S3_BUCKET_MEDIA"
+        echo "MinIO buckets initialized: $$S3_BUCKET_UPLOADS (private), $$S3_BUCKET_MEDIA (public-read)"
+    networks:
+      - knowvia_local
+
+volumes:
+  postgres_data:
+    name: knowvia_postgres_data
+  redis_data:
+    name: knowvia_redis_data
+  minio_data:
+    name: knowvia_minio_data
+
+networks:
+  knowvia_local:
+    name: knowvia_local
+    driver: bridge

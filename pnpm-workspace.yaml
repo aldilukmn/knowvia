@@ -1,0 +1,8 @@
+allowBuilds:
+  '@parcel/watcher': true
+  '@prisma/client': true
+  '@prisma/engines': true
+  '@swc/core': true
+  esbuild: false
+  msgpackr-extract: true
+  prisma: true

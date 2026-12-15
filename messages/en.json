@@ -1,0 +1,263 @@
+{
+  "brand": {
+    "name": "Knowvia",
+    "tagline": "A pathway to knowledge"
+  },
+  "meta": {
+    "title": "Knowvia — A pathway to knowledge",
+    "description": "Scientific research discovery platform featuring layered Deep Dives and evidence-traceable research analysis."
+  },
+  "nav": {
+    "explore": "Explore",
+    "library": "Research Library",
+    "libraryCompact": "Library",
+    "deepDives": "Deep Dives",
+    "researchLab": "Research Lab",
+    "myResearch": "My Research",
+    "collections": "Collections",
+    "bookmarks": "Bookmarks",
+    "adminStudio": "Editorial Studio",
+    "primaryNavLabel": "Primary navigation",
+    "secondaryNavLabel": "Secondary and workspace navigation",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close",
+    "skipToContent": "Skip to main content",
+    "searchTrigger": "Search research, topics, or DOI...",
+    "searchTriggerShort": "Search",
+    "searchShortcut": "Ctrl+K",
+    "comingSoon": "Soon",
+    "login": "Sign in",
+    "register": "Sign up",
+    "logout": "Sign out",
+    "loggingOut": "Signing out...",
+    "signedInAs": "Signed in as",
+    "accountMenu": "Account menu",
+    "languageLabel": "Language"
+  },
+  "searchDialog": {
+    "title": "Search Knowvia",
+    "description": "Type a scientific question, topic keyword, or paste a paper DOI identifier.",
+    "placeholder": "Example: how sleep affects memory consolidation or 10.1038/...",
+    "noticeTitle": "UI foundation active — search connects in upcoming phases",
+    "noticeBody": "The global search dialog is ready for the Ctrl+K shortcut and keyboard navigation. Hybrid search and DOI lookup will connect in Phase 1.7B and Phase 2."
+  },
+  "footer": {
+    "tagline": "A pathway to knowledge.",
+    "principle": "Every AI claim should be traceable to scientific evidence.",
+    "modulesHeading": "Platform Modules",
+    "accountHeading": "Access & Account",
+    "languageHeading": "Interface Language",
+    "copyright": "© 2026 Knowvia. Modular Monolith Architecture — Design System Foundation v1.0.1."
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An unexpected error occurred.",
+    "switchToIndonesian": "ID",
+    "switchToEnglish": "EN",
+    "close": "Close"
+  },
+  "foundation": {
+    "eyebrow": "Frontend Foundation & Design System v1.0.1",
+    "heading": "Bridging scientific literature toward clear, traceable understanding.",
+    "description": "Knowvia combines question-led discovery, three-depth editorial explanations, and evidence-grounded research analysis.",
+    "depthsLabel": "Three reading depth layers",
+    "depths": {
+      "simple": "Simple",
+      "detailed": "Detailed",
+      "academic": "Academic"
+    },
+    "statusNote": "Next.js 15 UI foundation, Tailwind CSS v4, Google Sans Flex & Google Sans Code typography, 3-tier responsive navigation, and shadcn/ui base primitives are active.",
+    "sampleIdentifierLabel": "Technical identifier sample (monospace)",
+    "heroPrimaryCta": "Inspect Design System",
+    "heroSecondaryCta": "Sign in to Account",
+    "typographyHeading": "Canonical Typography Hierarchy",
+    "typographySubtitle": "Google Sans Flex (`wght` 400/500/600) scale with a strict 12px UI floor and 16px mobile input sizing.",
+    "statusHeading": "Separated Research Status Semantics",
+    "statusSubtitle": "Color is always paired with icons and explicit text labels so document availability, editorial publication, and verified evidence never collide.",
+    "statuses": {
+      "verified": "Verified Evidence",
+      "openAccess": "Open Access",
+      "published": "Published",
+      "pending": "Pending Verification",
+      "rejected": "Evidence Rejected",
+      "reference": "Paper Reference"
+    },
+    "primitivesHeading": "Base UI Primitives & Form Controls Preview",
+    "primitivesSubtitle": "Styled with WCAG 1.4.11 compliant control borders (#8C8375) and accessible touch targets.",
+    "primitivesTabs": {
+      "controls": "Input Controls",
+      "feedback": "Status & Skeleton"
+    },
+    "sampleInputLabel": "Research Question or DOI",
+    "sampleInputPlaceholder": "Enter a scientific question or DOI (min. 16px on mobile)",
+    "sampleSwitchLabel": "Show Open Access documents only",
+    "sampleCheckboxLabel": "Include editorial evidence verification notes",
+    "upcomingHeading": "Upcoming Module Roadmap (Navigation Placeholders)",
+    "upcomingSubtitle": "These public and workspace routes will be connected in Phases 1.7B through 5 on top of this shell.",
+    "upcoming": {
+      "exploreTitle": "Explore & Deep Dive Reader",
+      "exploreDesc": "Question-first discovery and 14-section × 3-depth editorial Deep Dive reader (Phase 1.7B).",
+      "libraryTitle": "Research Library",
+      "libraryDesc": "Multi-provider scholarly paper catalog with year, topic, and Open Access filters (Phase 2).",
+      "labTitle": "Research Lab & My Research",
+      "labDesc": "Permitted PDF upload, Ask the Paper, Compare 2–3 Papers, collections, and notes (Phases 3 & 5).",
+      "adminTitle": "Editorial & Admin Studio",
+      "adminDesc": "Bilingual ID/EN JSONB block editing, evidence verification checklists, and publishing workflows (Phases 4 & 6)."
+    }
+  },
+  "auth": {
+    "tagline": "A pathway to knowledge.",
+    "loginTitle": "Sign in to Knowvia",
+    "loginSubtitle": "Access your personal research workspace, scientific notes, and layered analyses.",
+    "registerTitle": "Create a Knowvia Account",
+    "registerSubtitle": "Start exploring scientific literature and saving your research analyses.",
+    "nameLabel": "Full Name",
+    "namePlaceholder": "Dr. Nadia Pratama",
+    "emailLabel": "Email Address",
+    "emailPlaceholder": "name@institution.edu",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "At least 8 characters",
+    "confirmPasswordLabel": "Confirm Password",
+    "confirmPasswordPlaceholder": "Re-enter your password",
+    "loginSubmit": "Sign in",
+    "loginSubmitting": "Signing in...",
+    "registerSubmit": "Create account",
+    "registerSubmitting": "Creating account...",
+    "continueWithGoogle": "Continue with Google",
+    "dividerOr": "or continue with email",
+    "noAccountPrompt": "Don't have an account yet?",
+    "createAccountLink": "Create one",
+    "hasAccountPrompt": "Already have an account?",
+    "signInLink": "Sign in here",
+    "backToExplore": "Back to Explore",
+    "registeredSuccess": "Your account has been created. Please sign in to continue.",
+    "feedback": {
+      "registerSuccessTitle": "Welcome to Knowvia!",
+      "registerSuccessDescription": "Your account has been created. Let's begin your journey of discovering new knowledge.",
+      "loginSuccessTitle": "Welcome back!",
+      "loginSuccessDescription": "You have successfully signed in to Knowvia. Enjoy continuing your knowledge exploration.",
+      "logoutSuccessTitle": "You have successfully signed out of Knowvia."
+    },
+    "errors": {
+      "invalidCredentials": "Invalid email or password.",
+      "oauthError": "Unable to sign in with external provider. Please try again.",
+      "emailTaken": "An account with this email already exists.",
+      "rateLimited": "Too many attempts. Please wait a moment and try again.",
+      "serviceUnavailable": "Authentication service is temporarily unavailable. Please try again later.",
+      "genericError": "Something went wrong while processing your request.",
+      "nameMin": "Name must be at least 2 characters.",
+      "nameMax": "Name must be at most 100 characters.",
+      "emailRequired": "Email address is required.",
+      "emailInvalid": "Please enter a valid email address.",
+      "passwordRequired": "Password is required.",
+      "passwordMin": "Password must be at least 8 characters.",
+      "passwordWhitespace": "Password must not consist only of whitespace.",
+      "confirmPasswordRequired": "Password confirmation is required.",
+      "passwordsMismatch": "Passwords do not match."
+    }
+  },
+  "explore": {
+    "eyebrow": "Knowvia · A pathway to knowledge.",
+    "title": "Explore scientific research through layered understanding.",
+    "description": "Discover curated editorial Deep Dives grounded in scholarly evidence. Read clear summaries for general audiences or inspect methodology, statistics, and source citations.",
+    "search": {
+      "ariaLabel": "Search published Deep Dives",
+      "placeholder": "Search Deep Dive titles, research questions, or DOI...",
+      "submitLabel": "Search",
+      "clearLabel": "Clear search",
+      "capabilityNote": "Currently filters PUBLISHED Deep Dive articles in the public catalog. Full multi-provider and semantic paper search connects in Phase 2."
+    },
+    "topics": {
+      "heading": "Explore by Topic",
+      "ariaLabel": "Research topic filters",
+      "allTopics": "All Topics"
+    },
+    "deepDives": {
+      "heading": "Published Deep Dives",
+      "subtitle": "Editorially curated articles featuring three reading depths and verifiable evidence links.",
+      "activeFilterLabel": "Active filter",
+      "resetFilter": "Show all",
+      "publishedBadge": "Published",
+      "openAccessBadge": "Open Access",
+      "readingTimeMinutes": "{minutes} min read",
+      "readArticle": "Read Deep Dive",
+      "countLabel": "{count} articles found"
+    },
+    "empty": {
+      "title": "No matching Deep Dives",
+      "description": "No published articles matched the selected topic filter or search query.",
+      "resetFilters": "Reset explore filters"
+    },
+    "error": {
+      "title": "Unable to load Explore catalog",
+      "description": "The database service is currently unavailable or failed to respond. No fabricated content is shown in place of live records.",
+      "retry": "Retry loading"
+    }
+  },
+  "deepDive": {
+    "backToExplore": "Back to Explore",
+    "publishedBadge": "Published",
+    "openAccessBadge": "Open Access",
+    "readingTimeMinutes": "{minutes} min read",
+    "publishedOn": "Published",
+    "summaryLabel": "Key Summary",
+    "sourcePaperLabel": "Source Research Paper",
+    "readingProgressLabel": "Article reading progress",
+    "sectionFallbackLabel": "Section",
+    "invalidDepthContent": "Content for this reading depth is invalid and cannot be displayed.",
+    "depth": {
+      "ariaLabel": "Select reading depth",
+      "labels": {
+        "simple": "Simple",
+        "detailed": "Detailed",
+        "academic": "Academic"
+      },
+      "descriptions": {
+        "simple": "Clear explanation for general readers",
+        "detailed": "Structured scientific context & key evidence",
+        "academic": "Methodology, statistics, equations & limitations"
+      }
+    },
+    "toc": {
+      "heading": "Table of Contents"
+    },
+    "citation": {
+      "referenceBadge": "Paper Reference",
+      "referenceExplanation": "Bibliographic paper reference or context note (not a verified evidence claim).",
+      "verifiedBadge": "Verified Evidence",
+      "claimLabel": "Associated Claim",
+      "paperUnavailable": "Referenced paper metadata is unavailable.",
+      "unavailableBadge": "Source Note",
+      "missingEvidenceFallback": "The original source evidence is no longer available.",
+      "unverifiedEvidenceFallback": "This source citation does not hold verified evidence status."
+    },
+    "blocks": {
+      "invalidDocument": "This section content does not satisfy the ContentDocument v1 schema.",
+      "unsupportedBlock": "This content block type is not supported by the current renderer.",
+      "imageUnavailable": "Stored illustration image is currently unavailable.",
+      "invalidChart": "Chart visualization data is invalid or exceeds schema limits.",
+      "callouts": {
+        "info": "Context Note",
+        "warning": "Caution",
+        "limitation": "Study Limitation",
+        "finding": "Key Finding"
+      }
+    },
+    "notFound": {
+      "title": "Deep Dive Not Found",
+      "description": "The requested article is not published or is not yet available in this language.",
+      "backToExplore": "Back to Explore"
+    }
+  },
+  "theme": {
+    "label": "Theme",
+    "toggleAriaLabel": "Select display theme",
+    "menuLabel": "Display theme",
+    "options": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "currentStatus": "Active theme: {theme}"
+  }
+}

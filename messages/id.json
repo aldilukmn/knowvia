@@ -1,0 +1,263 @@
+{
+  "brand": {
+    "name": "Knowvia",
+    "tagline": "A pathway to knowledge"
+  },
+  "meta": {
+    "title": "Knowvia — A pathway to knowledge",
+    "description": "Platform eksplorasi penelitian ilmiah, Deep Dive berlapis kedalaman, dan analisis bukti penelitian yang dapat ditelusuri."
+  },
+  "nav": {
+    "explore": "Eksplorasi",
+    "library": "Perpustakaan Riset",
+    "libraryCompact": "Pustaka",
+    "deepDives": "Deep Dives",
+    "researchLab": "Research Lab",
+    "myResearch": "Riset Saya",
+    "collections": "Koleksi",
+    "bookmarks": "Markah",
+    "adminStudio": "Studio Editorial",
+    "primaryNavLabel": "Navigasi utama",
+    "secondaryNavLabel": "Navigasi sekunder dan workspace",
+    "openMenu": "Buka menu navigasi",
+    "closeMenu": "Tutup",
+    "skipToContent": "Lewati ke konten utama",
+    "searchTrigger": "Cari riset, topik, atau DOI...",
+    "searchTriggerShort": "Cari",
+    "searchShortcut": "Ctrl+K",
+    "comingSoon": "Segera",
+    "login": "Masuk",
+    "register": "Daftar",
+    "logout": "Keluar",
+    "loggingOut": "Keluar...",
+    "signedInAs": "Masuk sebagai",
+    "accountMenu": "Menu akun",
+    "languageLabel": "Bahasa"
+  },
+  "searchDialog": {
+    "title": "Telusuri Knowvia",
+    "description": "Ketik pertanyaan ilmiah, kata kunci topik, atau tempel pengenal DOI penelitian.",
+    "placeholder": "Contoh: dampak kurang tidur terhadap konsolidasi memori atau 10.1038/...",
+    "noticeTitle": "Fondasi UI aktif — pencarian terhubung di fase berikutnya",
+    "noticeBody": "Kotak pencarian global sudah siap untuk pintasan Ctrl+K dan navigasi keyboard. Indeks pencarian hibrida dan lookup DOI akan diaktifkan pada Phase 1.7B dan Phase 2."
+  },
+  "footer": {
+    "tagline": "A pathway to knowledge.",
+    "principle": "Setiap klaim AI harus dapat ditelusuri kembali ke bukti ilmiah.",
+    "modulesHeading": "Modul Platform",
+    "accountHeading": "Akses & Akun",
+    "languageHeading": "Bahasa Antarmuka",
+    "copyright": "© 2026 Knowvia. Arsitektur Modular Monolith — Fondasi Design System v1.0.1."
+  },
+  "common": {
+    "loading": "Memuat...",
+    "error": "Terjadi kesalahan.",
+    "switchToIndonesian": "ID",
+    "switchToEnglish": "EN",
+    "close": "Tutup"
+  },
+  "foundation": {
+    "eyebrow": "Fondasi Frontend & Design System v1.0.1",
+    "heading": "Menjembatani literatur ilmiah menuju pemahaman yang jernih.",
+    "description": "Knowvia memadukan penemuan pertanyaan ilmiah, penjelasan editorial tiga kedalaman, dan analisis riset berbasis bukti yang dapat ditelusuri ke sumber asli.",
+    "depthsLabel": "Tiga tingkat kedalaman baca",
+    "depths": {
+      "simple": "Simple",
+      "detailed": "Detailed",
+      "academic": "Academic"
+    },
+    "statusNote": "Fondasi UI Next.js 15, Tailwind CSS v4, tipografi Google Sans Flex & Google Sans Code, navigasi 3-tier, dan primitif komponen shadcn/ui telah aktif.",
+    "sampleIdentifierLabel": "Contoh pengenal teknis (monospace)",
+    "heroPrimaryCta": "Pelajari Sistem Desain",
+    "heroSecondaryCta": "Masuk ke Akun",
+    "typographyHeading": "Hierarki Tipografi Kanonis",
+    "typographySubtitle": "Skala tipe Google Sans Flex (`wght` 400/500/600) dengan batas minimum 12px dan input mobile 16px.",
+    "statusHeading": "Pemisahan Semantik Status Riset",
+    "statusSubtitle": "Warna selalu didampingi ikon dan label tekstual agar ketersediaan dokumen, status publikasi, dan verifikasi bukti tidak pernah tertukar.",
+    "statuses": {
+      "verified": "Bukti Terverifikasi",
+      "openAccess": "Open Access",
+      "published": "Terbit Editorial",
+      "pending": "Menunggu Verifikasi",
+      "rejected": "Bukti Ditolak",
+      "reference": "Referensi Paper"
+    },
+    "primitivesHeading": "Pratinjau Komponen Dasar & Kontrol Formulir",
+    "primitivesSubtitle": "Menggunakan batas kontrol kontras WCAG 1.4.11 (#8C8375) dan target sentuh aksesibel.",
+    "primitivesTabs": {
+      "controls": "Kontrol Input",
+      "feedback": "Status & Skeleton"
+    },
+    "sampleInputLabel": "Pertanyaan Riset atau DOI",
+    "sampleInputPlaceholder": "Masukkan pertanyaan ilmiah atau DOI (min. 16px di mobile)",
+    "sampleSwitchLabel": "Tampilkan hanya dokumen Open Access",
+    "sampleCheckboxLabel": "Sertakan catatan verifikasi bukti editorial",
+    "upcomingHeading": "Peta Modul Berikutnya (Placeholder Navigasi)",
+    "upcomingSubtitle": "Rute publik dan workspace berikut akan diisi pada Phase 1.7B hingga Phase 5 tanpa mengubah fondasi shell ini.",
+    "upcoming": {
+      "exploreTitle": "Explore & Deep Dive Reader",
+      "exploreDesc": "Pencarian berbasis pertanyaan dan pembaca artikel ilmiah 14 bagian × 3 kedalaman (Phase 1.7B).",
+      "libraryTitle": "Research Library",
+      "libraryDesc": "Katalog paper ilmiah lintas provider dengan filter tahun, topik, dan Open Access (Phase 2).",
+      "labTitle": "Research Lab & My Research",
+      "labDesc": "Unggah PDF berizin, Ask the Paper, Compare 2–3 Papers, koleksi, dan catatan riset (Phase 3 & 5).",
+      "adminTitle": "Editorial & Admin Studio",
+      "adminDesc": "Penyuntingan blok JSONB ID/EN, checklist verifikasi bukti, dan manajemen antrean publikasi (Phase 4 & 6)."
+    }
+  },
+  "auth": {
+    "tagline": "A pathway to knowledge.",
+    "loginTitle": "Masuk ke Knowvia",
+    "loginSubtitle": "Akses ruang penelitian personal, catatan ilmiah, dan analisis mendalam Anda.",
+    "registerTitle": "Buat Akun Knowvia",
+    "registerSubtitle": "Mulai eksplorasi penelitian ilmiah dan simpan analisis riset Anda.",
+    "nameLabel": "Nama Lengkap",
+    "namePlaceholder": "Dr. Nadia Pratama",
+    "emailLabel": "Alamat Email",
+    "emailPlaceholder": "nama@institusi.ac.id",
+    "passwordLabel": "Kata Sandi",
+    "passwordPlaceholder": "Minimal 8 karakter",
+    "confirmPasswordLabel": "Konfirmasi Kata Sandi",
+    "confirmPasswordPlaceholder": "Ulangi kata sandi Anda",
+    "loginSubmit": "Masuk",
+    "loginSubmitting": "Memverifikasi...",
+    "registerSubmit": "Daftar",
+    "registerSubmitting": "Membuat akun...",
+    "continueWithGoogle": "Lanjutkan dengan Google",
+    "dividerOr": "atau lanjutkan dengan email",
+    "noAccountPrompt": "Belum memiliki akun?",
+    "createAccountLink": "Daftar sekarang",
+    "hasAccountPrompt": "Sudah memiliki akun?",
+    "signInLink": "Masuk di sini",
+    "backToExplore": "Kembali ke Eksplorasi",
+    "registeredSuccess": "Akun berhasil dibuat. Silakan masuk untuk melanjutkan.",
+    "feedback": {
+      "registerSuccessTitle": "Selamat datang di Knowvia!",
+      "registerSuccessDescription": "Akunmu berhasil dibuat. Mari mulai perjalanan menemukan pengetahuan baru.",
+      "loginSuccessTitle": "Selamat datang kembali!",
+      "loginSuccessDescription": "Kamu berhasil masuk ke Knowvia. Selamat melanjutkan eksplorasi pengetahuan.",
+      "logoutSuccessTitle": "Anda berhasil keluar dari Knowvia."
+    },
+    "errors": {
+      "invalidCredentials": "Email atau kata sandi tidak valid.",
+      "oauthError": "Gagal masuk dengan penyedia eksternal. Silakan coba lagi.",
+      "emailTaken": "Email ini sudah terdaftar. Gunakan email lain atau masuk.",
+      "rateLimited": "Terlalu banyak percobaan. Silakan tunggu beberapa saat lalu coba lagi.",
+      "serviceUnavailable": "Layanan autentikasi sedang tidak tersedia. Silakan coba lagi nanti.",
+      "genericError": "Terjadi kendala saat memproses permintaan Anda.",
+      "nameMin": "Nama minimal terdiri dari 2 karakter.",
+      "nameMax": "Nama maksimal 100 karakter.",
+      "emailRequired": "Alamat email wajib diisi.",
+      "emailInvalid": "Format alamat email tidak valid.",
+      "passwordRequired": "Kata sandi wajib diisi.",
+      "passwordMin": "Kata sandi minimal 8 karakter.",
+      "passwordWhitespace": "Kata sandi tidak boleh hanya berisi spasi.",
+      "confirmPasswordRequired": "Konfirmasi kata sandi wajib diisi.",
+      "passwordsMismatch": "Konfirmasi kata sandi tidak cocok."
+    }
+  },
+  "explore": {
+    "eyebrow": "Knowvia · A pathway to knowledge.",
+    "title": "Eksplorasi penelitian ilmiah melalui pemahaman berlapis.",
+    "description": "Temukan Deep Dive editorial berbasis bukti dari penelitian nyata. Baca ringkas untuk masyarakat umum atau dalami metodologi, statistik, dan sumber kutipan ilmiah.",
+    "search": {
+      "ariaLabel": "Telusuri Deep Dive yang telah diterbitkan",
+      "placeholder": "Cari judul Deep Dive, pertanyaan riset, atau DOI...",
+      "submitLabel": "Telusuri",
+      "clearLabel": "Hapus pencarian",
+      "capabilityNote": "Saat ini menyaring artikel Deep Dive PUBLISHED di katalog publik. Pencarian semantik lintas paper penuh hadir pada Phase 2."
+    },
+    "topics": {
+      "heading": "Jelajahi Berdasarkan Topik",
+      "ariaLabel": "Filter topik penelitian",
+      "allTopics": "Semua Topik"
+    },
+    "deepDives": {
+      "heading": "Deep Dive Terpublikasi",
+      "subtitle": "Artikel kurasi editorial dengan tiga kedalaman baca dan rujukan bukti terverifikasi.",
+      "activeFilterLabel": "Filter aktif",
+      "resetFilter": "Tampilkan semua",
+      "publishedBadge": "Terbit Editorial",
+      "openAccessBadge": "Open Access",
+      "readingTimeMinutes": "{minutes} mnt baca",
+      "readArticle": "Baca Deep Dive",
+      "countLabel": "{count} artikel ditemukan"
+    },
+    "empty": {
+      "title": "Belum ada Deep Dive yang cocok",
+      "description": "Tidak ada artikel terpublikasi yang sesuai dengan filter topik atau kata kunci saat ini.",
+      "resetFilters": "Reset filter eksplorasi"
+    },
+    "error": {
+      "title": "Gagal memuat katalog Eksplorasi",
+      "description": "Layanan basis data sedang tidak tersedia atau gagal dihubungi. Tidak ada data tiruan yang ditampilkan sebagai pengganti.",
+      "retry": "Coba muat ulang"
+    }
+  },
+  "deepDive": {
+    "backToExplore": "Kembali ke Eksplorasi",
+    "publishedBadge": "Terbit Editorial",
+    "openAccessBadge": "Open Access",
+    "readingTimeMinutes": "{minutes} mnt baca",
+    "publishedOn": "Diterbitkan",
+    "summaryLabel": "Ringkasan Temuan",
+    "sourcePaperLabel": "Penelitian Sumber",
+    "readingProgressLabel": "Progres membaca artikel",
+    "sectionFallbackLabel": "Bagian",
+    "invalidDepthContent": "Konten untuk tingkat kedalaman ini tidak valid dan tidak dapat ditampilkan.",
+    "depth": {
+      "ariaLabel": "Pilih tingkat kedalaman baca",
+      "labels": {
+        "simple": "Simple",
+        "detailed": "Detailed",
+        "academic": "Academic"
+      },
+      "descriptions": {
+        "simple": "Penjelasan ringkas untuk pembaca umum",
+        "detailed": "Konteks ilmiah & bukti utama terstruktur",
+        "academic": "Metodologi, statistik, persamaan & keterbatasan"
+      }
+    },
+    "toc": {
+      "heading": "Daftar Bagian"
+    },
+    "citation": {
+      "referenceBadge": "Referensi Paper",
+      "referenceExplanation": "Referensi bibliografis atau konteks ilmiah (bukan klaim bukti terverifikasi).",
+      "verifiedBadge": "Bukti Terverifikasi",
+      "claimLabel": "Klaim Terkait",
+      "paperUnavailable": "Metadata paper rujukan tidak tersedia.",
+      "unavailableBadge": "Sumber Catatan",
+      "missingEvidenceFallback": "Bukti sumber asli tidak lagi tersedia.",
+      "unverifiedEvidenceFallback": "Catatan kutipan sumber belum memiliki status bukti terverifikasi."
+    },
+    "blocks": {
+      "invalidDocument": "Dokumen konten pada bagian ini tidak memenuhi skema ContentDocument v1.",
+      "unsupportedBlock": "Tipe blok konten tidak didukung oleh perender saat ini.",
+      "imageUnavailable": "Gambar ilustrasi penyimpanan objek belum tersedia saat ini.",
+      "invalidChart": "Data visualisasi grafik tidak valid atau melebihi batas skema.",
+      "callouts": {
+        "info": "Catatan Konteks",
+        "warning": "Perhatian",
+        "limitation": "Keterbatasan Studi",
+        "finding": "Temuan Kunci"
+      }
+    },
+    "notFound": {
+      "title": "Deep Dive Tidak Ditemukan",
+      "description": "Artikel yang Anda cari belum diterbitkan atau belum tersedia dalam bahasa yang diminta.",
+      "backToExplore": "Kembali ke Eksplorasi"
+    }
+  },
+  "theme": {
+    "label": "Tema",
+    "toggleAriaLabel": "Pilih tema tampilan",
+    "menuLabel": "Tema tampilan",
+    "options": {
+      "light": "Terang",
+      "dark": "Gelap",
+      "system": "Sistem"
+    },
+    "currentStatus": "Tema aktif: {theme}"
+  }
+}
