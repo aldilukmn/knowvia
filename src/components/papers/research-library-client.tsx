@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, AlertTriangle, RotateCcw, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePathname, useRouter } from "@/i18n/navigation";
 import type {
   ParsedUnifiedPaperSearchQuery,
   UnifiedPaperSearchResponse,
@@ -34,8 +33,6 @@ export function ResearchLibraryClient({
   initialData,
 }: ResearchLibraryClientProps) {
   const t = useTranslations("papers");
-  const router = useRouter();
-  const pathname = usePathname();
 
   const [data, setData] = useState<UnifiedPaperSearchResponse>(initialData);
   const [queryText, setQueryText] = useState(initialData.query.q);
@@ -58,7 +55,16 @@ export function ResearchLibraryClient({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
+
   useEffect(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    requestSeqRef.current += 1;
+
+    setIsLoading(false);
+    setErrorMessage(null);
     setData(initialData);
     setQueryText(initialData.query.q);
     setYearFrom(
@@ -75,18 +81,32 @@ export function ResearchLibraryClient({
     setSort(initialData.query.sort);
   }, [initialData]);
 
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
   async function executeSearch(
     nextQuery: ParsedUnifiedPaperSearchQuery,
     syncUrl: boolean = true,
   ) {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const requestId = ++requestSeqRef.current;
+
     setIsLoading(true);
     setErrorMessage(null);
 
     const urlParams = buildSearchUrlParams(nextQuery);
     const qs = urlParams.toString();
 
-    if (syncUrl) {
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    if (syncUrl && typeof window !== "undefined") {
+      const nextHref = qs
+        ? `${window.location.pathname}?${qs}`
+        : window.location.pathname;
+      window.history.replaceState(window.history.state, "", nextHref);
     }
 
     try {
@@ -95,14 +115,23 @@ export function ResearchLibraryClient({
         {
           method: "GET",
           headers: { Accept: "application/json" },
+          signal: controller.signal,
         },
       );
+
+      if (requestId !== requestSeqRef.current || controller.signal.aborted) {
+        return;
+      }
 
       const json = (await response.json()) as {
         success: boolean;
         data?: UnifiedPaperSearchResponse;
         error?: { message?: string };
       };
+
+      if (requestId !== requestSeqRef.current || controller.signal.aborted) {
+        return;
+      }
 
       if (!response.ok || !json.success || !json.data) {
         setErrorMessage(
@@ -112,10 +141,32 @@ export function ResearchLibraryClient({
       }
 
       setData(json.data);
-    } catch {
+      setQueryText(json.data.query.q);
+      setYearFrom(
+        json.data.query.yearFrom !== undefined
+          ? String(json.data.query.yearFrom)
+          : "",
+      );
+      setYearTo(
+        json.data.query.yearTo !== undefined
+          ? String(json.data.query.yearTo)
+          : "",
+      );
+      setOpenAccess(json.data.query.openAccess);
+      setSort(json.data.query.sort);
+    } catch (error) {
+      if (
+        (error instanceof Error && error.name === "AbortError") ||
+        requestId !== requestSeqRef.current ||
+        controller.signal.aborted
+      ) {
+        return;
+      }
       setErrorMessage(t("states.errorDescription"));
     } finally {
-      setIsLoading(false);
+      if (requestId === requestSeqRef.current) {
+        setIsLoading(false);
+      }
     }
   }
 

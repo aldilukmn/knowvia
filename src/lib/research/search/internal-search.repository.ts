@@ -284,9 +284,11 @@ export async function searchInternalPapers(
 }
 
 /**
- * Read-only batch lookup of canonical internal papers matching any DOI, `(provider, externalId)`,
- * or publicationYear in a page of external search results so cross-source deduplication works even
- * when an internal match sits outside the current internal page.
+ * Read-only batch lookup of canonical internal papers matching external search results.
+ *
+ * Splits exact identifier matching (canonical DOI and `(provider, externalId)`) from
+ * heuristic title/publicationYear matching into separate queries so broad year-based
+ * rows under `take: 50` can never crowd out exact canonical matches on larger catalogs.
  */
 export async function findReconciliationCandidatesForExternalItems(
   externalItems: ReadonlyArray<NormalizedPaperMetadata>,
@@ -312,20 +314,12 @@ export async function findReconciliationCandidatesForExternalItems(
     externalId: item.externalId,
   }));
 
-  const years = Array.from(
-    new Set(
-      externalItems
-        .map((item) => item.publicationYear)
-        .filter((year): year is number => year !== null),
-    ),
-  );
-
-  const orClauses: Prisma.PaperWhereInput[] = [];
+  const exactOrClauses: Prisma.PaperWhereInput[] = [];
   if (dois.length > 0) {
-    orClauses.push({ doi: { in: dois } });
+    exactOrClauses.push({ doi: { in: dois } });
   }
   if (externalPairs.length > 0) {
-    orClauses.push({
+    exactOrClauses.push({
       externalIds: {
         some: {
           OR: externalPairs.map((pair) => ({
@@ -336,17 +330,73 @@ export async function findReconciliationCandidatesForExternalItems(
       },
     });
   }
+
+  const exactRows =
+    exactOrClauses.length > 0
+      ? await db.paper.findMany({
+          where: { OR: exactOrClauses },
+          take: Math.max(50, externalItems.length * 4),
+          include: INTERNAL_PAPER_INCLUDE,
+        })
+      : [];
+
+  const exactIds = Array.from(new Set(exactRows.map((row) => row.id)));
+
+  const distinctTitles = Array.from(
+    new Set(
+      externalItems
+        .map((item) => item.title.trim())
+        .filter((title) => title.length > 0),
+    ),
+  ).slice(0, 25);
+
+  const years = Array.from(
+    new Set(
+      externalItems
+        .map((item) => item.publicationYear)
+        .filter((year): year is number => year !== null),
+    ),
+  );
+
+  const heuristicOrClauses: Prisma.PaperWhereInput[] = [];
+  for (const title of distinctTitles) {
+    heuristicOrClauses.push({
+      title: { equals: title, mode: "insensitive" },
+    });
+  }
   if (years.length > 0) {
-    orClauses.push({ publicationYear: { in: years } });
+    heuristicOrClauses.push({ publicationYear: { in: years } });
   }
 
-  if (orClauses.length === 0) {
-    return [];
+  let heuristicRows: InternalSearchPaperRow[] = [];
+  if (heuristicOrClauses.length > 0) {
+    const heuristicWhere: Prisma.PaperWhereInput =
+      exactIds.length > 0
+        ? {
+            AND: [
+              { OR: heuristicOrClauses },
+              { id: { notIn: exactIds } },
+            ],
+          }
+        : { OR: heuristicOrClauses };
+
+    heuristicRows = await db.paper.findMany({
+      where: heuristicWhere,
+      orderBy: [{ isCurated: "desc" }, { id: "asc" }],
+      take: 50,
+      include: INTERNAL_PAPER_INCLUDE,
+    });
   }
 
-  return db.paper.findMany({
-    where: { OR: orClauses },
-    take: 50,
-    include: INTERNAL_PAPER_INCLUDE,
-  });
+  const deduped = new Map<string, InternalSearchPaperRow>();
+  for (const row of exactRows) {
+    deduped.set(row.id, row);
+  }
+  for (const row of heuristicRows) {
+    if (!deduped.has(row.id)) {
+      deduped.set(row.id, row);
+    }
+  }
+
+  return Array.from(deduped.values());
 }

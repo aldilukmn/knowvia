@@ -61,6 +61,7 @@ interface PaperResultCardProps {
 
 export function PaperResultCard({ item }: PaperResultCardProps) {
   const t = useTranslations("papers");
+  const isExternal = item.sourceStatus === "EXTERNAL";
 
   const targetHref =
     item.sourceStatus === "IN_LIBRARY" && item.paperId
@@ -127,6 +128,7 @@ export function PaperResultCard({ item }: PaperResultCardProps) {
         <CardTitle className="text-h3 leading-snug">
           <Link
             href={targetHref}
+            prefetch={isExternal ? false : undefined}
             className="text-foreground transition-colors hover:text-primary hover:underline"
           >
             {item.title}
@@ -155,6 +157,7 @@ export function PaperResultCard({ item }: PaperResultCardProps) {
       <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
         <Link
           href={targetHref}
+          prefetch={isExternal ? false : undefined}
           data-testid={`open-paper-${item.resultKey}`}
           className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary hover:text-primary-hover hover:underline"
         >

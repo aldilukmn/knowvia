@@ -49,6 +49,29 @@ async function cleanupE2eIngestedPaper() {
   }
 }
 
+async function findE2eIngestedPaperByDoi(): Promise<string | null> {
+  const envPath = path.resolve(process.cwd(), ".env");
+  if (!process.env.DATABASE_URL && fs.existsSync(envPath)) {
+    process.loadEnvFile(envPath);
+  }
+  const dbUrl = process.env.DATABASE_URL;
+  if (!dbUrl) return null;
+
+  const prisma = new PrismaClient({
+    datasourceUrl: normalizeLocalUrl(dbUrl),
+  });
+  try {
+    await prisma.$connect();
+    const found = await prisma.paper.findUnique({
+      where: { doi: E2E_INGESTED_DOI },
+      select: { id: true },
+    });
+    return found?.id ?? null;
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 test.describe("Knowvia Phase 2.3: Unified Research Library & Detail-Triggered Ingestion", () => {
   test.beforeAll(async () => {
     await cleanupE2eIngestedPaper();
@@ -63,6 +86,19 @@ test.describe("Knowvia Phase 2.3: Unified Research Library & Detail-Triggered In
   }) => {
     const consoleErrors: string[] = [];
     page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+    const preClickExternalRequests: string[] = [];
+    let capturePrefetchRequests = true;
+    page.on("request", (req) => {
+      if (!capturePrefetchRequests) return;
+      const reqUrl = req.url();
+      if (
+        reqUrl.includes("/papers/external/") ||
+        reqUrl.includes("/api/v1/papers/external/")
+      ) {
+        preClickExternalRequests.push(reqUrl);
+      }
+    });
 
     // 1. Open /id/papers
     await page.setViewportSize({ width: 1280, height: 844 });
@@ -111,10 +147,33 @@ test.describe("Knowvia Phase 2.3: Unified Research Library & Detail-Triggered In
     await nextBtn.click();
     await expect(page).toHaveURL(/page=2/);
 
-    // Go back to page 1 sorted by newest so W990001001 (2026) is visible
+    // Go back to page 1 while testing out-of-order delayed response race condition:
+    // Delay cited_by_count response (~450ms) so sort=publication_date finishes first.
+    await page.route("**/api/v1/papers/search*", async (route) => {
+      const reqUrl = new URL(route.request().url());
+      if (reqUrl.searchParams.get("sort") === "cited_by_count") {
+        await new Promise((r) => setTimeout(r, 450));
+      }
+      await route.continue();
+    });
+
     await page.getByTestId("papers-prev-page").click();
     await page.getByTestId("papers-sort-select").selectOption("publication_date");
     await expect(extCard).toBeVisible();
+    // Wait past the delayed stale cited_by_count window to prove stale responses never overwrite newest UI
+    await page.waitForTimeout(550);
+    await expect(extCard).toBeVisible();
+    await expect(page.getByTestId("papers-sort-select")).toHaveValue("publication_date");
+    await expect(page).toHaveURL(/sort=publication_date/);
+    await page.unroute("**/api/v1/papers/search*");
+
+    // Hover & scroll external card in viewport and prove prefetch={false} prevented ingestion
+    await extCard.scrollIntoViewIfNeeded();
+    await extCard.getByTestId("open-paper-ext:OPENALEX:W990001001").hover();
+    await page.waitForTimeout(250);
+    expect(preClickExternalRequests).toEqual([]);
+    expect(await findE2eIngestedPaperByDoi()).toBeNull();
+    capturePrefetchRequests = false;
 
     // 6. Open external paper -> triggers detail-triggered ingestion -> canonical /id/papers/<uuid>
     await extCard.getByTestId("open-paper-ext:OPENALEX:W990001001").click();

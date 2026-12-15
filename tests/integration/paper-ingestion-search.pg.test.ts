@@ -8,6 +8,7 @@ import { normalizeLocalDatabaseUrl } from "@/infrastructure/database/prisma";
 import type { ResearchProviderAdapter } from "@/infrastructure/providers/provider.interface";
 import type { NormalizedPaperMetadata } from "@/infrastructure/providers/provider.types";
 import {
+  findReconciliationCandidatesForExternalItems,
   getPapersByTopicSlug,
   getPublicPaperDetailById,
   getRelatedPapersByPaperId,
@@ -421,5 +422,79 @@ describe("Phase 2.3: Federated Search, Reconciliation & Detail-Triggered Ingesti
     );
     expect(topicPapers?.topic.slug).toBe("cognitive-science-learning");
     expect(topicPapers?.items.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("preserves exact DOI and externalId reconciliation matches in PostgreSQL 16 even when >50 other papers share the same publicationYear", async () => {
+    const crowdedYear = 2024;
+    const bulkRows = Array.from({ length: 55 }, (_, index) => ({
+      doi: `10.9999/knowvia-p23-${RUN_ID}-crowd-${index + 1}`,
+      title: `Crowded Year Synthetic Paper ${RUN_ID} #${index + 1}`,
+      abstract: `Synthetic noise paper ${RUN_ID}`,
+      publicationYear: crowdedYear,
+      citationCount: index,
+      openAccess: false,
+      isCurated: false,
+      metadataProvenance: Prisma.DbNull,
+    }));
+
+    await prisma.paper.createMany({ data: bulkRows });
+
+    const exactDoiPaper = await prisma.paper.create({
+      data: {
+        doi: `10.9999/knowvia-p23-${RUN_ID}-exact-doi`,
+        title: `Exact DOI Target ${RUN_ID}`,
+        publicationYear: crowdedYear,
+        citationCount: 1,
+        openAccess: true,
+        isCurated: false,
+        metadataProvenance: Prisma.DbNull,
+      },
+    });
+    createdPaperIds.add(exactDoiPaper.id);
+
+    const exactExtIdPaper = await prisma.paper.create({
+      data: {
+        doi: null,
+        title: `Exact ExternalId Target ${RUN_ID}`,
+        publicationYear: crowdedYear,
+        citationCount: 2,
+        openAccess: null,
+        isCurated: false,
+        metadataProvenance: Prisma.DbNull,
+        externalIds: {
+          create: {
+            provider: "OPENALEX",
+            externalId: `W-${RUN_ID}-CROWD-EXACT-EXT`,
+            sourceUrl: `https://openalex.org/W-${RUN_ID}-CROWD-EXACT-EXT`,
+          },
+        },
+      },
+    });
+    createdPaperIds.add(exactExtIdPaper.id);
+
+    const candidates = await findReconciliationCandidatesForExternalItems(
+      [
+        makeExternalMetadata({
+          externalId: `W-${RUN_ID}-DIFFERENT-ID`,
+          doi: `10.9999/knowvia-p23-${RUN_ID}-exact-doi`,
+          title: "Completely Different Incoming Title",
+          publicationYear: crowdedYear,
+          publicationDate: "2024-06-01",
+        }),
+        makeExternalMetadata({
+          externalId: `W-${RUN_ID}-CROWD-EXACT-EXT`,
+          doi: null,
+          title: "Another Incoming Variant Title",
+          publicationYear: crowdedYear,
+          publicationDate: "2024-06-02",
+        }),
+      ],
+      prisma as unknown as InternalPaperSearchDb,
+    );
+
+    const candidateIds = new Set(candidates.map((row) => row.id));
+    expect(candidateIds.has(exactDoiPaper.id)).toBe(true);
+    expect(candidateIds.has(exactExtIdPaper.id)).toBe(true);
+    expect(candidates.length).toBeLessThanOrEqual(52);
   });
 });

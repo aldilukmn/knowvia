@@ -3,6 +3,7 @@ import type { ResearchProviderAdapter } from "@/infrastructure/providers/provide
 import { ResearchProviderError } from "@/infrastructure/providers/provider.errors";
 import type { NormalizedPaperMetadata } from "@/infrastructure/providers/provider.types";
 import {
+  findReconciliationCandidatesForExternalItems,
   parseUnifiedSearchParams,
   reconcileUnifiedSearchResults,
   searchInternalPapers,
@@ -337,5 +338,60 @@ describe("Phase 2.3: Federated Search & Unified Reconciliation", () => {
     expect(degradedResponse.sources.external.errorMessage).not.toContain("SECRET");
     expect(degradedResponse.items).toHaveLength(1);
     expect(degradedResponse.items[0]?.sourceStatus).toBe("IN_LIBRARY");
+  });
+
+  it("splits exact identifier lookup from heuristic year/title lookup so crowded years never crowd out exact matches", async () => {
+    const exactMatch = makeInternalRow({
+      id: "44444444-4444-4444-8444-444444444444",
+      doi: "10.5555/exact-target-2026",
+      publicationYear: 2026,
+      title: "Exact Canonical Target",
+      externalIds: [
+        { provider: "OPENALEX", externalId: "W-EXACT", sourceUrl: null },
+      ],
+    });
+    const heuristicRows = Array.from({ length: 50 }, (_, idx) =>
+      makeInternalRow({
+        id: `45000000-0000-4000-8000-${String(idx + 1).padStart(12, "0")}`,
+        doi: `10.9999/crowded-${idx + 1}`,
+        publicationYear: 2026,
+        title: `Same Year Noise Paper ${idx + 1}`,
+        externalIds: [],
+      }),
+    );
+
+    const findMany = vi
+      .fn()
+      .mockResolvedValueOnce([exactMatch])
+      .mockResolvedValueOnce(heuristicRows);
+    const db: InternalPaperSearchDb = {
+      paper: {
+        findMany,
+        count: vi.fn().mockResolvedValue(51),
+      },
+    };
+
+    const candidates = await findReconciliationCandidatesForExternalItems(
+      [
+        makeExternalPaper({
+          externalId: "W-EXACT",
+          doi: "10.5555/EXACT-TARGET-2026",
+          publicationYear: 2026,
+          title: "Exact Canonical Target",
+        }),
+      ],
+      db,
+    );
+
+    expect(findMany).toHaveBeenCalledTimes(2);
+    const exactQueryWhere = JSON.stringify(findMany.mock.calls[0]?.[0]?.where);
+    expect(exactQueryWhere).toContain("10.5555/exact-target-2026");
+    expect(exactQueryWhere).not.toContain("publicationYear");
+
+    const heuristicQueryWhere = JSON.stringify(findMany.mock.calls[1]?.[0]?.where);
+    expect(heuristicQueryWhere).toContain("publicationYear");
+    expect(heuristicQueryWhere).toContain(exactMatch.id);
+    expect(candidates[0]?.id).toBe(exactMatch.id);
+    expect(candidates).toHaveLength(51);
   });
 });
