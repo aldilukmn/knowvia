@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
   FileAccessType,
+  FileExtractionStatus,
   FileScanStatus,
   PaperProvider,
   Prisma,
@@ -36,6 +37,7 @@ import {
 import type { ObjectStorageAdapter } from "@/infrastructure/storage/storage.interface";
 import { AppError } from "@/lib/errors/app-error";
 import { logger } from "@/lib/logger";
+import { parseExtractionMetadata } from "@/lib/research/extraction/extraction-limits";
 import { recordPaperAuditLog, recordPaperAuditLogSafe } from "./audit-log.service";
 import {
   MAX_PDF_UPLOAD_BYTES,
@@ -64,6 +66,18 @@ import {
 } from "./paper-file.repository";
 import { validatePdfBufferIngress } from "./pdf-ingress-validator";
 
+export interface PublicPaperFileExtractionSummaryDto {
+  pageCount: number | null;
+  textLayerPages: number;
+  ocrPages: number;
+  emptyPages: number;
+  failedPages: number;
+  pendingOcrPages: number;
+  lowConfidencePages: number;
+  avgOcrConfidence: number | null;
+  usableCharsTotal: number;
+}
+
 export interface PublicPaperFileDto {
   id: string;
   paperId: string;
@@ -78,6 +92,11 @@ export interface PublicPaperFileDto {
   scanStatus: FileScanStatus;
   scanError: string | null;
   scannedAt: string | null;
+  extractionStatus: FileExtractionStatus;
+  extractionMethod: string | null;
+  extractionError: string | null;
+  extractedAt: string | null;
+  extractionSummary: PublicPaperFileExtractionSummaryDto | null;
   ready: boolean;
   isOwner: boolean;
   createdAt: string;
@@ -118,6 +137,11 @@ export function toPublicPaperFileDto(
   const canSeeScanError =
     includeScanError || isOwner || row.scanStatus !== "CLEAN";
 
+  const extractionStatus = row.extractionStatus ?? "PENDING";
+  const canSeeExtractionError =
+    includeScanError || isOwner || extractionStatus !== "COMPLETED";
+  const parsedExtractionMeta = parseExtractionMetadata(row.extractionMetadata);
+
   return {
     id: row.id,
     paperId: row.paperId,
@@ -133,6 +157,26 @@ export function toPublicPaperFileDto(
     scanError:
       canSeeScanError && row.scanError ? sanitizeScanError(row.scanError) : null,
     scannedAt: row.scannedAt ? row.scannedAt.toISOString() : null,
+    extractionStatus,
+    extractionMethod: row.extractionMethod ?? null,
+    extractionError:
+      canSeeExtractionError && row.extractionError
+        ? sanitizeScanError(row.extractionError)
+        : null,
+    extractedAt: row.extractedAt ? row.extractedAt.toISOString() : null,
+    extractionSummary: parsedExtractionMeta
+      ? {
+          pageCount: parsedExtractionMeta.pageCount,
+          textLayerPages: parsedExtractionMeta.textLayerPages,
+          ocrPages: parsedExtractionMeta.ocrPages,
+          emptyPages: parsedExtractionMeta.emptyPages,
+          failedPages: parsedExtractionMeta.failedPages,
+          pendingOcrPages: parsedExtractionMeta.pendingOcrPages,
+          lowConfidencePages: parsedExtractionMeta.lowConfidencePages,
+          avgOcrConfidence: parsedExtractionMeta.avgOcrConfidence,
+          usableCharsTotal: parsedExtractionMeta.usableCharsTotal,
+        }
+      : null,
     ready: row.scanStatus === "CLEAN",
     isOwner,
     createdAt: row.createdAt.toISOString(),
@@ -1298,7 +1342,18 @@ export async function deletePaperFile(
     return lockedRow;
   });
 
-  // Post-commit physical deletion only.
+  // Post-commit physical deletion only (PDF object + extraction artifact if present).
+  if (deletedFile.extractionArtifactKey) {
+    await compensateOrphanStorageObject(
+      storage,
+      enqueue,
+      deletedFile.extractionArtifactKey,
+      "PAPER_FILE_DELETED_EXTRACTION_ARTIFACT",
+      deletedFile.id,
+      input.requestId,
+    );
+  }
+
   try {
     await storage.deleteObject({
       bucket: "uploads",
@@ -1413,7 +1468,7 @@ export async function deletePaperSafely(
 
     const files = await tx.paperFile.findMany({
       where: { paperId: input.paperId },
-      select: { id: true, storageKey: true },
+      select: { id: true, storageKey: true, extractionArtifactKey: true },
     });
 
     await tx.paper.delete({
@@ -1450,6 +1505,16 @@ export async function deletePaperSafely(
     );
     if (cleaned) {
       storageCleanedCount += 1;
+    }
+    if (file.extractionArtifactKey) {
+      await compensateOrphanStorageObject(
+        storage,
+        enqueue,
+        file.extractionArtifactKey,
+        "PAPER_DELETED_EXTRACTION_ARTIFACT",
+        file.id,
+        input.requestId,
+      );
     }
   }
 

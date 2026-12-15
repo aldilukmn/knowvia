@@ -53,13 +53,26 @@ export type PaperIngestionJobData =
       requestedByUserId?: string;
     };
 
+export type DocumentExtractionJobData =
+  | {
+      kind?: "EXTRACT_PAPER_FILE";
+      paperId: string;
+      paperFileId: string;
+      storageKey: string;
+      generationId?: string;
+      runToken?: string;
+      batchIndex?: number;
+      retryMode?: "FAILED_ONLY" | "FULL";
+      requestId?: string;
+    }
+  | {
+      kind: "RECONCILE_PENDING_EXTRACTIONS";
+      requestId?: string;
+    };
+
 export interface KnowviaJobDataMap {
   [QUEUE_NAMES.PAPER_INGESTION]: PaperIngestionJobData;
-  [QUEUE_NAMES.DOCUMENT_EXTRACTION]: {
-    paperId: string;
-    paperFileId: string;
-    storageKey: string;
-  };
+  [QUEUE_NAMES.DOCUMENT_EXTRACTION]: DocumentExtractionJobData;
   [QUEUE_NAMES.EMBEDDING_GENERATION]: {
     paperId: string;
     paperFileId: string;
@@ -93,8 +106,8 @@ export const QUEUE_CONFIGS: Record<KnowviaQueueName, QueuePolicyConfig> = {
     backoffDelayMs: 2000,
   },
   [QUEUE_NAMES.DOCUMENT_EXTRACTION]: {
-    concurrency: 3,
-    attempts: 2,
+    concurrency: 2,
+    attempts: 3,
     backoffDelayMs: 5000,
   },
   [QUEUE_NAMES.EMBEDDING_GENERATION]: {

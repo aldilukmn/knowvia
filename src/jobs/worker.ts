@@ -8,8 +8,14 @@ import {
   getQueue,
   type KnowviaQueueName,
 } from "@/infrastructure/queue/queues";
+import { terminateAllActiveExtractionChildren } from "@/infrastructure/files/pdf-extraction-runner";
 import { logger } from "@/lib/logger";
+import { EXTRACTION_RECONCILE_INTERVAL_MS } from "@/lib/research/extraction/extraction-limits";
 import { RECONCILE_INTERVAL_MS } from "@/lib/research/files/file-limits";
+import {
+  createDocumentExtractionHandler,
+  handleTerminalExtractionFailure,
+} from "./handlers/document-extraction.handler";
 import {
   createPaperIngestionHandler,
   recordTerminalScanFailureAudit,
@@ -58,6 +64,21 @@ export async function registerReconcileJobScheduler(
       },
     },
   );
+
+  const extractionQueue = getQueue(QUEUE_NAMES.DOCUMENT_EXTRACTION, connection);
+  await extractionQueue.upsertJobScheduler(
+    "reconcile-pending-extractions",
+    { every: EXTRACTION_RECONCILE_INTERVAL_MS },
+    {
+      name: "RECONCILE_PENDING_EXTRACTIONS",
+      data: { kind: "RECONCILE_PENDING_EXTRACTIONS" },
+      opts: {
+        attempts: 1,
+        removeOnComplete: { count: 20 },
+        removeOnFail: { count: 50 },
+      },
+    },
+  );
 }
 
 /**
@@ -73,6 +94,7 @@ export function createKnowviaWorkers(
 
   const defaultHandlers: KnowviaWorkerHandlers = {
     [QUEUE_NAMES.PAPER_INGESTION]: createPaperIngestionHandler(),
+    [QUEUE_NAMES.DOCUMENT_EXTRACTION]: createDocumentExtractionHandler(),
   };
 
   return queueNames.map((queueName) => {
@@ -101,6 +123,8 @@ export function createKnowviaWorkers(
 
       if (queueName === QUEUE_NAMES.PAPER_INGESTION) {
         void recordTerminalScanFailureAudit(job, err);
+      } else if (queueName === QUEUE_NAMES.DOCUMENT_EXTRACTION) {
+        void handleTerminalExtractionFailure(job, err);
       }
     });
 
@@ -120,6 +144,7 @@ export function createKnowviaWorkers(
 
 export async function shutdownWorkers(workers: readonly Worker[]): Promise<void> {
   logger.info({ count: workers.length }, "Shutting down Knowvia BullMQ workers");
+  await terminateAllActiveExtractionChildren();
   await Promise.allSettled(workers.map((worker) => worker.close()));
 }
 

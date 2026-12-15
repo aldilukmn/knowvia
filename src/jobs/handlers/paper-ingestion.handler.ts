@@ -14,6 +14,7 @@ import type { ObjectStorageAdapter } from "@/infrastructure/storage/storage.inte
 import { isAppError } from "@/lib/errors/app-error";
 import { logger } from "@/lib/logger";
 import { recordPaperAuditLog } from "@/lib/research/files/audit-log.service";
+import { scheduleAutomaticExtractionAfterScanClean } from "@/lib/research/extraction/paper-extraction.service";
 import {
   MAX_PDF_UPLOAD_BYTES,
   formatRetryableScanError,
@@ -198,6 +199,18 @@ async function handleScanPaperFile(
       });
       return true;
     });
+
+    if (transitioned) {
+      await scheduleAutomaticExtractionAfterScanClean(
+        {
+          paperId: existing.paperId,
+          paperFileId: existing.id,
+          storageKey: existing.storageKey,
+          requestId: payload.requestId,
+        },
+        enqueue,
+      );
+    }
 
     return {
       status: transitioned ? "CLEAN" : "NOOP",

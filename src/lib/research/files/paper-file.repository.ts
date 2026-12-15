@@ -1,5 +1,6 @@
 import {
   FileAccessType,
+  FileExtractionStatus,
   FileScanStatus,
   PaperProvider,
   Prisma,
@@ -37,7 +38,30 @@ export interface PaperFileRow {
   scanStatus: FileScanStatus;
   scannedAt: Date | null;
   scanError: string | null;
+  extractionStatus: FileExtractionStatus;
+  extractionMethod: string | null;
+  extractionArtifactKey: string | null;
+  extractionMetadata: Prisma.JsonValue | null;
+  extractionError: string | null;
+  extractionStartedAt: Date | null;
+  extractedAt: Date | null;
   uploadedBy: string | null;
+  createdAt: Date;
+}
+
+export interface PendingExtractionReconcileCandidate {
+  id: string;
+  paperId: string;
+  storageKey: string;
+  accessType: FileAccessType;
+  checksumSha256: string;
+  scanStatus: FileScanStatus;
+  extractionStatus: FileExtractionStatus;
+  extractionArtifactKey: string | null;
+  extractionMetadata: Prisma.JsonValue | null;
+  extractionError: string | null;
+  extractionStartedAt: Date | null;
+  scannedAt: Date | null;
   createdAt: Date;
 }
 
@@ -115,6 +139,13 @@ export async function findPaperFileForUpdate(
         scan_status AS "scanStatus",
         scanned_at AS "scannedAt",
         scan_error AS "scanError",
+        extraction_status AS "extractionStatus",
+        extraction_method AS "extractionMethod",
+        extraction_artifact_key AS "extractionArtifactKey",
+        extraction_metadata AS "extractionMetadata",
+        extraction_error AS "extractionError",
+        extraction_started_at AS "extractionStartedAt",
+        extracted_at AS "extractedAt",
         uploaded_by AS "uploadedBy",
         created_at AS "createdAt"
       FROM paper_files
@@ -148,6 +179,13 @@ export async function findPaperFileForUpdateSkipLocked(
         scan_status AS "scanStatus",
         scanned_at AS "scannedAt",
         scan_error AS "scanError",
+        extraction_status AS "extractionStatus",
+        extraction_method AS "extractionMethod",
+        extraction_artifact_key AS "extractionArtifactKey",
+        extraction_metadata AS "extractionMetadata",
+        extraction_error AS "extractionError",
+        extraction_started_at AS "extractionStartedAt",
+        extracted_at AS "extractedAt",
         uploaded_by AS "uploadedBy",
         created_at AS "createdAt"
       FROM paper_files
@@ -447,6 +485,102 @@ export async function fetchPendingReconcileBatch(
           OR (
             scan_error NOT LIKE 'MANUAL_REQUIRED:%'
             AND scan_error NOT LIKE 'TERMINAL:%'
+          )
+        )
+      ORDER BY created_at ASC, id ASC
+      LIMIT ${input.limit}
+    `,
+  );
+}
+
+export async function fetchPendingExtractionReconcileBatch(
+  db: PrismaQueryClient,
+  input: {
+    pendingCutoffDate: Date;
+    staleProcessingCutoffDate: Date;
+    limit: number;
+    cursorCreatedAt: Date | null;
+    cursorId: string | null;
+  },
+): Promise<PendingExtractionReconcileCandidate[]> {
+  if (input.cursorCreatedAt && input.cursorId) {
+    return db.$queryRaw<PendingExtractionReconcileCandidate[]>(
+      Prisma.sql`
+        SELECT
+          id,
+          paper_id AS "paperId",
+          storage_key AS "storageKey",
+          access_type AS "accessType",
+          checksum_sha256 AS "checksumSha256",
+          scan_status AS "scanStatus",
+          extraction_status AS "extractionStatus",
+          extraction_artifact_key AS "extractionArtifactKey",
+          extraction_metadata AS "extractionMetadata",
+          extraction_error AS "extractionError",
+          extraction_started_at AS "extractionStartedAt",
+          scanned_at AS "scannedAt",
+          created_at AS "createdAt"
+        FROM paper_files
+        WHERE scan_status = 'CLEAN'
+          AND access_type <> 'RESTRICTED_REFERENCE'
+          AND (
+            (
+              extraction_status = 'PENDING'
+              AND COALESCE(scanned_at, created_at) < ${input.pendingCutoffDate}
+            )
+            OR (
+              extraction_status = 'PROCESSING'
+              AND COALESCE(extraction_started_at, scanned_at, created_at) < ${input.staleProcessingCutoffDate}
+            )
+          )
+          AND (
+            extraction_error IS NULL
+            OR (
+              extraction_error NOT LIKE 'MANUAL_REQUIRED:%'
+              AND extraction_error NOT LIKE 'TERMINAL:%'
+            )
+          )
+          AND (created_at, id) > (${input.cursorCreatedAt}, ${input.cursorId}::uuid)
+        ORDER BY created_at ASC, id ASC
+        LIMIT ${input.limit}
+      `,
+    );
+  }
+
+  return db.$queryRaw<PendingExtractionReconcileCandidate[]>(
+    Prisma.sql`
+      SELECT
+        id,
+        paper_id AS "paperId",
+        storage_key AS "storageKey",
+        access_type AS "accessType",
+        checksum_sha256 AS "checksumSha256",
+        scan_status AS "scanStatus",
+        extraction_status AS "extractionStatus",
+        extraction_artifact_key AS "extractionArtifactKey",
+        extraction_metadata AS "extractionMetadata",
+        extraction_error AS "extractionError",
+        extraction_started_at AS "extractionStartedAt",
+        scanned_at AS "scannedAt",
+        created_at AS "createdAt"
+      FROM paper_files
+      WHERE scan_status = 'CLEAN'
+        AND access_type <> 'RESTRICTED_REFERENCE'
+        AND (
+          (
+            extraction_status = 'PENDING'
+            AND COALESCE(scanned_at, created_at) < ${input.pendingCutoffDate}
+          )
+          OR (
+            extraction_status = 'PROCESSING'
+            AND COALESCE(extraction_started_at, scanned_at, created_at) < ${input.staleProcessingCutoffDate}
+          )
+        )
+        AND (
+          extraction_error IS NULL
+          OR (
+            extraction_error NOT LIKE 'MANUAL_REQUIRED:%'
+            AND extraction_error NOT LIKE 'TERMINAL:%'
           )
         )
       ORDER BY created_at ASC, id ASC
