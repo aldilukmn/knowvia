@@ -4,12 +4,14 @@ import {
   normalizeDoi,
   normalizeOrcid,
   sanitizeHttpUrl,
+  stripUnsafeHtmlAndNormalizeText,
 } from "../doi";
 import { ResearchProviderError } from "../provider.errors";
 import {
   NormalizedPaperMetadataSchema,
   OpenAccessStatusSchema,
   ProviderSearchResultSchema,
+  type FieldProvenanceEntry,
   type NormalizedAuthor,
   type NormalizedOpenAccess,
   type NormalizedPaperMetadata,
@@ -158,13 +160,8 @@ export function reconstructOpenAlexAbstract(
   }
 
   positionedWords.sort((a, b) => a.position - b.position);
-  const text = positionedWords
-    .map((entry) => entry.word)
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  return text.length > 0 ? text : null;
+  const joined = positionedWords.map((entry) => entry.word).join(" ");
+  return stripUnsafeHtmlAndNormalizeText(joined);
 }
 
 function mapOpenAlexAuthors(authorshipsRaw: unknown): NormalizedAuthor[] {
@@ -266,36 +263,100 @@ function mapOpenAlexOpenAccess(work: OpenAlexWork): NormalizedOpenAccess {
   };
 }
 
+function buildOpenAlexPageRange(
+  firstPageRaw: unknown,
+  lastPageRaw: unknown,
+): string | null {
+  const firstPage = trimToMaxOrNull(firstPageRaw, 30);
+  const lastPage = trimToMaxOrNull(lastPageRaw, 30);
+  if (!firstPage && !lastPage) {
+    return null;
+  }
+  if (firstPage && lastPage) {
+    return firstPage === lastPage ? firstPage : `${firstPage}-${lastPage}`;
+  }
+  return firstPage ?? lastPage;
+}
+
+function normalizeProviderUpdatedAt(raw: unknown): string | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  const isoCandidate = ISO_DATE_REGEX.test(trimmed)
+    ? `${trimmed}T00:00:00.000Z`
+    : trimmed;
+  const parsed = new Date(isoCandidate);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
 function collectFieldsProvided(meta: {
   doi: string | null;
+  subtitle: string | null;
   abstract: string | null;
   publicationYear: number | null;
   publicationDate: string | null;
   publisher: string | null;
   journalName: string | null;
+  volume: string | null;
+  issue: string | null;
+  pageRange: string | null;
   paperType: string | null;
   language: string | null;
   authors: NormalizedAuthor[];
   citationCount: number | null;
   openAccess: NormalizedOpenAccess;
   landingPageUrl: string | null;
+  pdfUrl: string | null;
 }): string[] {
   const fields = ["externalId", "title"];
   if (meta.doi) fields.push("doi");
+  if (meta.subtitle) fields.push("subtitle");
   if (meta.abstract) fields.push("abstract");
   if (meta.publicationYear !== null) fields.push("publicationYear");
   if (meta.publicationDate) fields.push("publicationDate");
   if (meta.publisher) fields.push("publisher");
   if (meta.journalName) fields.push("journalName");
+  if (meta.volume) fields.push("volume");
+  if (meta.issue) fields.push("issue");
+  if (meta.pageRange) fields.push("pageRange");
   if (meta.paperType) fields.push("paperType");
   if (meta.language) fields.push("language");
   if (meta.authors.length > 0) fields.push("authors");
   if (meta.citationCount !== null) fields.push("citationCount");
-  if (meta.openAccess.isOpenAccess !== null || meta.openAccess.oaUrl) {
+  if (
+    meta.openAccess.isOpenAccess !== null ||
+    meta.openAccess.status !== null ||
+    meta.openAccess.oaUrl !== null ||
+    meta.openAccess.license !== null
+  ) {
     fields.push("openAccess");
   }
   if (meta.landingPageUrl) fields.push("landingPageUrl");
+  if (meta.pdfUrl) fields.push("pdfUrl");
   return fields;
+}
+
+function buildOpenAlexFieldAttribution(
+  fieldsProvided: string[],
+  retrievedAt: string,
+  externalId: string,
+  sourceUrl: string | null,
+): Record<string, FieldProvenanceEntry> {
+  const attribution: Record<string, FieldProvenanceEntry> = {};
+  for (const field of fieldsProvided) {
+    attribution[field] = {
+      provider: "OPENALEX",
+      origin: "PROVIDER",
+      retrievedAt,
+      externalId,
+      sourceUrl,
+    };
+  }
+  return attribution;
 }
 
 /**
@@ -326,12 +387,8 @@ export function mapOpenAlexWorkToNormalizedPaper(
   }
 
   const title =
-    (typeof work.title === "string" && work.title.trim().length > 0
-      ? work.title.trim()
-      : null) ??
-    (typeof work.display_name === "string" && work.display_name.trim().length > 0
-      ? work.display_name.trim()
-      : null);
+    stripUnsafeHtmlAndNormalizeText(work.title) ??
+    stripUnsafeHtmlAndNormalizeText(work.display_name);
 
   if (!title) {
     throw new ResearchProviderError({
@@ -343,6 +400,7 @@ export function mapOpenAlexWorkToNormalizedPaper(
   }
 
   const doi = normalizeDoi(work.doi ?? work.ids?.doi);
+  const subtitle = null;
   const abstract = reconstructOpenAlexAbstract(work.abstract_inverted_index);
 
   const publicationYear =
@@ -359,6 +417,12 @@ export function mapOpenAlexWorkToNormalizedPaper(
     : null;
   const journalName = trimToMaxOrNull(primarySource?.display_name, 255);
   const publisher = trimToMaxOrNull(primarySource?.host_organization_name, 255);
+  const volume = trimToMaxOrNull(work.biblio?.volume, 64);
+  const issue = trimToMaxOrNull(work.biblio?.issue, 64);
+  const pageRange = buildOpenAlexPageRange(
+    work.biblio?.first_page,
+    work.biblio?.last_page,
+  );
   const paperType = trimToMaxOrNull(work.type, 100);
   const rawLang = trimToMaxOrNull(work.language, 16);
   const language = rawLang ? rawLang.toLowerCase() : null;
@@ -375,48 +439,70 @@ export function mapOpenAlexWorkToNormalizedPaper(
   const landingPageUrl =
     sanitizeHttpUrl(work.primary_location?.landing_page_url) ??
     sanitizeHttpUrl(work.best_oa_location?.landing_page_url);
+  const pdfUrl =
+    sanitizeHttpUrl(work.best_oa_location?.pdf_url) ??
+    sanitizeHttpUrl(work.primary_location?.pdf_url);
 
   const sourceUrl =
     sanitizeHttpUrl(work.id) ?? `https://openalex.org/${externalId}`;
+  const providerUpdatedAt = normalizeProviderUpdatedAt(work.updated_date);
 
   const fieldsProvided = collectFieldsProvided({
     doi,
+    subtitle,
     abstract,
     publicationYear,
     publicationDate,
     publisher,
     journalName,
+    volume,
+    issue,
+    pageRange,
     paperType,
     language,
     authors,
     citationCount,
     openAccess,
     landingPageUrl,
+    pdfUrl,
   });
+  const fieldAttribution = buildOpenAlexFieldAttribution(
+    fieldsProvided,
+    retrievedAt,
+    externalId,
+    sourceUrl,
+  );
 
   const normalized = NormalizedPaperMetadataSchema.safeParse({
     provider: "OPENALEX",
     externalId,
     doi,
     title,
+    subtitle,
     abstract,
     publicationYear,
     publicationDate,
     publisher,
     journalName,
+    volume,
+    issue,
+    pageRange,
     paperType,
     language,
     authors,
     citationCount,
     openAccess,
     landingPageUrl,
+    pdfUrl,
     sourceUrl,
     provenance: {
       provider: "OPENALEX",
       retrievedAt,
       externalId,
       sourceUrl,
+      providerUpdatedAt,
       fieldsProvided,
+      fieldAttribution,
     },
   });
 

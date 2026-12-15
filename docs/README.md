@@ -38,6 +38,8 @@ Indeks pusat dokumentasi arsitektur, sistem desain, dan laporan implementasi pro
 | **Laporan Phase 1.7C** | [`PHASE_1.7C_IMPLEMENTATION_REPORT.md`](./reports/PHASE_1.7C_IMPLEMENTATION_REPORT.md) | Implementasi Theme System (Light/Dark/System, default System), skrip anti-FOUC, token Deep Charcoal WCAG AA, `ThemeSwitcher`, & uji browser |
 | **Regresi Tema Phase 1** | [`PHASE_1_THEME_REGRESSION_VERIFICATION_REPORT.md`](./reports/PHASE_1_THEME_REGRESSION_VERIFICATION_REPORT.md) | Verifikasi regresi independen Phase 1.1–1.7C pasca-Dark Mode (Light/Dark/System, Docker/DB/Redis/MinIO/BullMQ, Auth/RBAC, 100 unit test, 29 E2E, & screenshot visual) |
 | **Laporan Phase 2.1** | [`PHASE_2.1_IMPLEMENTATION_REPORT.md`](./reports/PHASE_2.1_IMPLEMENTATION_REPORT.md) | Fondasi provider riset netral, `ProviderHttpClient`, normalisasi metadata/DOI/ORCID, adapter OpenAlex, isolasi kegagalan, & 17 unit test baru |
+| **Keputusan Skema Phase 2.2** | [`PHASE_2.2_SCHEMA_DECISION.md`](./reports/PHASE_2.2_SCHEMA_DECISION.md) | Audit dan keputusan arsitektur **Opsi A** (disetujui) untuk `citationCount Int?`, `openAccess Boolean?`, dan `metadataProvenance Json?` |
+| **Laporan Phase 2.2** | [`PHASE_2.2_IMPLEMENTATION_REPORT.md`](./reports/PHASE_2.2_IMPLEMENTATION_REPORT.md) | Normalisasi kanonis, provenance versi 1 tervalidasi Zod, migrasi nullable PostgreSQL, resolusi identitas, kebijakan merge/proteksi `isCurated`, & repository transaksional |
 
 ---
 
@@ -83,7 +85,9 @@ docs/
     ├── PHASE_1.6_FINAL_REFINEMENT_REPORT.md
     ├── PHASE_1.7C_IMPLEMENTATION_REPORT.md
     ├── PHASE_1_THEME_REGRESSION_VERIFICATION_REPORT.md
-    └── PHASE_2.1_IMPLEMENTATION_REPORT.md
+    ├── PHASE_2.1_IMPLEMENTATION_REPORT.md
+    ├── PHASE_2.2_SCHEMA_DECISION.md
+    └── PHASE_2.2_IMPLEMENTATION_REPORT.md
 ```
 
 ---

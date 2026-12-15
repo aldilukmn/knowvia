@@ -20,7 +20,7 @@ export interface PublicReferencedPaper {
   publicationYear: number | null;
   publisher: string | null;
   journalName: string | null;
-  openAccess: boolean;
+  openAccess: boolean | null;
   landingPageUrl: string | null;
   authors: string[];
 }
@@ -61,7 +61,7 @@ export interface PublicExploreDeepDiveCard {
     doi: string | null;
     publicationYear: number | null;
     journalName: string | null;
-    openAccess: boolean;
+    openAccess: boolean | null;
     authors: string[];
   };
   topics: Array<{

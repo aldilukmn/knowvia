@@ -236,10 +236,11 @@ model Paper {
   journalName     String?   @map("journal_name") @db.VarChar(255)
   paperType       String?   @map("paper_type") @db.VarChar(100)
   language        String?   @db.VarChar(16)
-  citationCount   Int       @default(0) @map("citation_count")
-  openAccess      Boolean   @default(false) @map("open_access")
-  landingPageUrl  String?   @map("landing_page_url") @db.Text
-  isCurated       Boolean   @default(false) @map("is_curated")
+  citationCount      Int?      @map("citation_count")
+  openAccess         Boolean?  @map("open_access")
+  landingPageUrl     String?   @map("landing_page_url") @db.Text
+  metadataProvenance Json?     @map("metadata_provenance")
+  isCurated          Boolean   @default(false) @map("is_curated")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 

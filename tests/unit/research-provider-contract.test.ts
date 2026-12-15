@@ -144,12 +144,13 @@ describe("Phase 2.1: Research Provider Contract, Normalization & Failure Isolati
     expect(normalizeDoi("not-a-doi")).toBeNull();
     expect(normalizeDoi(`10.5555/${"a".repeat(260)}`)).toBeNull();
 
-    expect(normalizeOrcid("https://orcid.org/0000-0002-1825-009x")).toBe(
-      "0000-0002-1825-009X",
+    expect(normalizeOrcid("https://orcid.org/0000-0002-1694-233x")).toBe(
+      "0000-0002-1694-233X",
     );
     expect(normalizeOrcid("orcid: 0000-0001-2345-6789")).toBe(
       "0000-0001-2345-6789",
     );
+    expect(normalizeOrcid("0000-0002-1825-009X")).toBeNull();
     expect(normalizeOrcid("invalid-orcid")).toBeNull();
 
     expect(normalizeAuthorName("  José   María  López  ")).toBe(

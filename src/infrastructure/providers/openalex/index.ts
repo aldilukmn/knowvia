@@ -9,6 +9,7 @@ export {
 export type {
   OpenAlexAuthorRef,
   OpenAlexAuthorship,
+  OpenAlexBiblio,
   OpenAlexIds,
   OpenAlexInstitution,
   OpenAlexLocation,

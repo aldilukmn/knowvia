@@ -58,8 +58,12 @@ describe("Knowvia Database Schema & Initial Migration (Phase 1.3)", () => {
     process.cwd(),
     "prisma/migrations/20261214000000_init_knowvia_schema/migration.sql",
   );
+  const nullableMigrationPath = path.resolve(
+    process.cwd(),
+    "prisma/migrations/20261215000000_nullable_paper_metadata_and_provenance/migration.sql",
+  );
 
-  it("defines all 30 models and 13 enums from blueprint v1.1.2", () => {
+  it("defines all 30 models and 13 enums from blueprint v1.1.2 with approved Phase 2.2 nullable Paper columns", () => {
     const schema = fs.readFileSync(schemaPath, "utf8");
     const modelMatches = [...schema.matchAll(/^model\s+(\w+)\s+\{/gm)].map(
       (m) => m[1],
@@ -78,6 +82,26 @@ describe("Knowvia Database Schema & Initial Migration (Phase 1.3)", () => {
     expect(schema).toContain(
       "@relation(fields: [paperFileId, paperId], references: [id, paperId], onDelete: Cascade)",
     );
+    expect(schema).toContain('citationCount      Int?      @map("citation_count")');
+    expect(schema).toContain('openAccess         Boolean?  @map("open_access")');
+    expect(schema).toContain('metadataProvenance Json?     @map("metadata_provenance")');
+    expect(schema).toContain("@@index([citationCount])");
+    expect(schema).toContain("@@index([openAccess])");
+  });
+
+  it("adds forward-only non-destructive migration for nullable citationCount, openAccess, and metadataProvenance", () => {
+    const sql = fs.readFileSync(nullableMigrationPath, "utf8");
+
+    expect(sql).toContain('ALTER TABLE "papers"');
+    expect(sql).toContain('ALTER COLUMN "citation_count" DROP NOT NULL');
+    expect(sql).toContain('ALTER COLUMN "citation_count" DROP DEFAULT');
+    expect(sql).toContain('ALTER COLUMN "open_access" DROP NOT NULL');
+    expect(sql).toContain('ALTER COLUMN "open_access" DROP DEFAULT');
+    expect(sql).toContain('ADD COLUMN "metadata_provenance" JSONB');
+    expect(sql).not.toMatch(/DROP\s+TABLE/i);
+    expect(sql).not.toMatch(/DROP\s+COLUMN/i);
+    expect(sql).not.toMatch(/DELETE\s+FROM/i);
+    expect(sql).not.toMatch(/UPDATE\s+"papers"/i);
   });
 
   it("includes pgvector, HNSW, GIN FTS, CHECK constraints, partial unique indexes, and integrity trigger in migration.sql", () => {

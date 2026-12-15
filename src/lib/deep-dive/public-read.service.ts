@@ -60,7 +60,7 @@ export interface ExplorePrismaLike {
           doi: string | null;
           publicationYear: number | null;
           journalName: string | null;
-          openAccess: boolean;
+          openAccess: boolean | null;
           paperAuthors: Array<{ author: { name: string } }>;
           paperTopics: Array<{
             topic: {
@@ -117,7 +117,7 @@ export interface DeepDiveReadPrismaLike {
         publicationYear: number | null;
         publisher: string | null;
         journalName: string | null;
-        openAccess: boolean;
+        openAccess: boolean | null;
         landingPageUrl: string | null;
         paperAuthors: Array<{ author: { name: string } }>;
       }>

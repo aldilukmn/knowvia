@@ -204,7 +204,7 @@ export function DeepDiveReader({
                       <span className="text-label text-fg-tertiary">
                         {t("sourcePaperLabel")}
                       </span>
-                      {sourcePaper.openAccess ? (
+                      {sourcePaper.openAccess === true ? (
                         <Badge variant="openAccess">
                           <Unlock aria-hidden="true" />
                           <span>{t("openAccessBadge")}</span>

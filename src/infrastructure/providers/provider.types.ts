@@ -110,13 +110,65 @@ export const NormalizedOpenAccessSchema = z
 
 export type NormalizedOpenAccess = z.infer<typeof NormalizedOpenAccessSchema>;
 
+export const MetadataValueOriginSchema = z.enum([
+  "PROVIDER",
+  "NORMALIZED",
+  "DERIVED",
+  "CURATED",
+]);
+
+export type MetadataValueOrigin = z.infer<typeof MetadataValueOriginSchema>;
+
+export const SafeHttpUrlSchema = z
+  .string()
+  .url()
+  .refine(
+    (value) => {
+      try {
+        const parsed = new URL(value);
+        return (
+          (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+          !parsed.username &&
+          !parsed.password
+        );
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL must use http/https without embedded credentials." },
+  );
+
+export const FieldProvenanceEntrySchema = z
+  .object({
+    provider: ExternalPaperProviderSchema.nullable(),
+    origin: MetadataValueOriginSchema,
+    retrievedAt: z.string().datetime(),
+    externalId: z.string().trim().min(1).max(255).nullable().optional(),
+    sourceUrl: SafeHttpUrlSchema.nullable().optional(),
+    normalizationMethod: z
+      .string()
+      .trim()
+      .min(1)
+      .max(64)
+      .nullable()
+      .optional(),
+  })
+  .strict();
+
+export type FieldProvenanceEntry = z.infer<typeof FieldProvenanceEntrySchema>;
+
 export const PaperMetadataProvenanceSchema = z
   .object({
     provider: ExternalPaperProviderSchema,
     retrievedAt: z.string().datetime(),
     externalId: z.string().trim().min(1).max(255),
     sourceUrl: z.string().url().nullable(),
+    providerUpdatedAt: z.string().datetime().nullable().optional(),
+    providerVersion: z.string().trim().min(1).max(64).nullable().optional(),
     fieldsProvided: z.array(z.string().trim().min(1)).min(1),
+    fieldAttribution: z
+      .record(z.string().trim().min(1), FieldProvenanceEntrySchema)
+      .optional(),
   })
   .strict();
 
@@ -133,6 +185,7 @@ export const NormalizedPaperMetadataSchema = z
       .max(255)
       .nullable(),
     title: z.string().trim().min(1),
+    subtitle: z.string().trim().min(1).max(500).nullable().default(null),
     abstract: z.string().trim().min(1).nullable(),
     publicationYear: z.number().int().min(1000).max(2100).nullable(),
     publicationDate: z
@@ -141,12 +194,16 @@ export const NormalizedPaperMetadataSchema = z
       .nullable(),
     publisher: z.string().trim().min(1).max(255).nullable(),
     journalName: z.string().trim().min(1).max(255).nullable(),
+    volume: z.string().trim().min(1).max(64).nullable().default(null),
+    issue: z.string().trim().min(1).max(64).nullable().default(null),
+    pageRange: z.string().trim().min(1).max(64).nullable().default(null),
     paperType: z.string().trim().min(1).max(100).nullable(),
     language: z.string().trim().min(1).max(16).nullable(),
     authors: z.array(NormalizedAuthorSchema),
     citationCount: z.number().int().min(0).nullable(),
     openAccess: NormalizedOpenAccessSchema,
     landingPageUrl: z.string().url().nullable(),
+    pdfUrl: z.string().url().nullable().default(null),
     sourceUrl: z.string().url().nullable(),
     provenance: PaperMetadataProvenanceSchema,
   })

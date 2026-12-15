@@ -46,6 +46,13 @@ export interface OpenAlexAuthorship {
   raw_affiliation_strings?: string[] | null;
 }
 
+export interface OpenAlexBiblio {
+  volume?: string | null;
+  issue?: string | null;
+  first_page?: string | null;
+  last_page?: string | null;
+}
+
 export interface OpenAlexWork {
   id?: string | null;
   ids?: OpenAlexIds | null;
@@ -55,9 +62,11 @@ export interface OpenAlexWork {
   abstract_inverted_index?: Record<string, number[]> | null;
   publication_year?: number | null;
   publication_date?: string | null;
+  updated_date?: string | null;
   type?: string | null;
   language?: string | null;
   cited_by_count?: number | null;
+  biblio?: OpenAlexBiblio | null;
   open_access?: OpenAlexOpenAccess | null;
   primary_location?: OpenAlexLocation | null;
   best_oa_location?: OpenAlexLocation | null;

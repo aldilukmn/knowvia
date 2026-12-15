@@ -445,5 +445,20 @@ describe("Phase 1.7B Section 14A: BlockRenderer, Markdown/KaTeX Security, Citati
     fireEvent.mouseDown(academicTab, { button: 0, ctrlKey: false });
     fireEvent.click(academicTab);
     expect(screen.getByText("Academic regression analysis one.")).toBeInTheDocument();
+
+    cleanup();
+
+    const unknownOaDetail = {
+      ...detail,
+      referencedPapers: {
+        ...SAMPLE_PAPERS,
+        [PAPER_ID_A]: {
+          ...SAMPLE_PAPERS[PAPER_ID_A]!,
+          openAccess: null,
+        },
+      },
+    };
+    renderIntl("en", <DeepDiveReader detail={unknownOaDetail} />);
+    expect(screen.queryByText("Open Access")).not.toBeInTheDocument();
   });
 });

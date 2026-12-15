@@ -67,7 +67,7 @@ function buildSampleOpenAlexWork(overrides: Record<string, unknown> = {}) {
         author: {
           id: "https://openalex.org/A5001",
           display_name: "Dian Puspita Sari",
-          orcid: "https://orcid.org/0000-0002-1825-009x",
+          orcid: "https://orcid.org/0000-0002-1694-233x",
         },
         institutions: [{ id: "I1", display_name: "Universitas Indonesia" }],
         raw_affiliation_strings: ["Universitas Indonesia"],
@@ -157,7 +157,7 @@ describe("Phase 2.1: OpenAlex Adapter & Mapper", () => {
         normalizedName: "dian puspita sari",
         authorOrder: 1,
         isCorresponding: true,
-        orcid: "0000-0002-1825-009X",
+        orcid: "0000-0002-1694-233X",
         externalId: "A5001",
         affiliations: ["Universitas Indonesia"],
       },

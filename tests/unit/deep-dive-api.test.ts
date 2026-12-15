@@ -302,4 +302,88 @@ describe("Phase 1.7B Section 14B: Deep Dive Read API & Batch Citation Hydration"
     expect(queryArg.where.status).toBe("PUBLISHED");
     expect(queryArg.where.translations.some.language).toBe("en");
   });
+
+  it("preserves nullable openAccess (null vs false) through public Explore and Deep Dive DTOs", async () => {
+    const deepDiveFindFirst = vi.fn().mockResolvedValue(buildPublishedRecord());
+    const paperFindMany = vi.fn().mockResolvedValue([
+      {
+        id: PAPER_1,
+        title: "Paper With Unknown OA",
+        doi: "10.5555/one",
+        publicationYear: 2025,
+        publisher: "Press",
+        journalName: "Journal",
+        openAccess: null,
+        landingPageUrl: null,
+        paperAuthors: [{ author: { name: "Dian Sari" } }],
+      },
+      {
+        id: PAPER_2,
+        title: "Paper Closed OA",
+        doi: null,
+        publicationYear: 2024,
+        publisher: "Press",
+        journalName: "Review",
+        openAccess: false,
+        landingPageUrl: null,
+        paperAuthors: [],
+      },
+    ]);
+    const evidenceFindMany = vi.fn().mockResolvedValue([]);
+
+    const detail = await getPublicDeepDiveBySlug(
+      "spaced-retrieval-long-term-retention",
+      "id",
+      {
+        prisma: {
+          deepDive: { findFirst: deepDiveFindFirst },
+          paper: { findMany: paperFindMany },
+          evidenceCitation: { findMany: evidenceFindMany },
+        },
+      },
+    );
+
+    expect(detail?.referencedPapers[PAPER_1]?.openAccess).toBeNull();
+    expect(detail?.referencedPapers[PAPER_2]?.openAccess).toBe(false);
+
+    const explore = await getPublicExploreData(
+      { locale: "id" },
+      {
+        prisma: {
+          topic: { findMany: vi.fn().mockResolvedValue([]) },
+          deepDive: {
+            findMany: vi.fn().mockResolvedValue([
+              {
+                id: "dd-unknown-oa",
+                slug: "unknown-oa-slug",
+                isFeatured: false,
+                publishedAt: new Date("2026-12-15T00:00:00.000Z"),
+                coverImage: null,
+                translations: [
+                  {
+                    title: "Artikel OA Unknown",
+                    subtitle: null,
+                    summary: "Ringkasan",
+                    readingTime: 4,
+                  },
+                ],
+                paper: {
+                  id: PAPER_1,
+                  title: "Paper Unknown OA",
+                  doi: null,
+                  publicationYear: 2026,
+                  journalName: null,
+                  openAccess: null,
+                  paperAuthors: [],
+                  paperTopics: [],
+                },
+              },
+            ]),
+          },
+        },
+      },
+    );
+
+    expect(explore.deepDives[0]?.paper.openAccess).toBeNull();
+  });
 });

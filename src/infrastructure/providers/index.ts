@@ -4,10 +4,12 @@ import type { OpenAlexProviderConfig } from "./provider.config";
 import type { ResearchProviderAdapter } from "./provider.interface";
 
 export {
+  isValidOrcidChecksum,
   normalizeAuthorName,
   normalizeDoi,
   normalizeOrcid,
   sanitizeHttpUrl,
+  stripUnsafeHtmlAndNormalizeText,
 } from "./doi";
 export {
   ProviderHttpClient,
@@ -40,6 +42,8 @@ export type { ResearchProviderAdapter } from "./provider.interface";
 export {
   EXTERNAL_PAPER_PROVIDERS,
   ExternalPaperProviderSchema,
+  FieldProvenanceEntrySchema,
+  MetadataValueOriginSchema,
   NormalizedAuthorSchema,
   NormalizedOpenAccessSchema,
   NormalizedPaperMetadataSchema,
@@ -51,7 +55,10 @@ export {
   ProviderSearchInputSchema,
   ProviderSearchResultSchema,
   ProviderSearchSortSchema,
+  SafeHttpUrlSchema,
   type ExternalPaperProvider,
+  type FieldProvenanceEntry,
+  type MetadataValueOrigin,
   type NormalizedAuthor,
   type NormalizedOpenAccess,
   type NormalizedPaperMetadata,

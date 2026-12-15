@@ -38,7 +38,7 @@ export function FeaturedDeepDiveGrid({
                   <span>{t("publishedBadge")}</span>
                 </Badge>
 
-                {item.paper.openAccess ? (
+                {item.paper.openAccess === true ? (
                   <Badge variant="openAccess">
                     <Unlock aria-hidden="true" />
                     <span>{t("openAccessBadge")}</span>
