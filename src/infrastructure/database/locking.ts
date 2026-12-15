@@ -24,6 +24,31 @@ export interface LockedTranslationRow {
 }
 
 /**
+ * Global Lock Ordering Protocol — Level 0 (`users`).
+ * Serializes concurrent USER_UPLOAD quota checks/mutations for the same user
+ * across different target papers. Must always be acquired BEFORE Level 1 (`papers`).
+ */
+export async function lockUserForQuota(
+  tx: PrismaTransactionClient,
+  userId: string,
+): Promise<boolean> {
+  if (!UuidSchema.safeParse(userId).success) {
+    throw new AppError("VALIDATION_ERROR", "userId must be a valid UUID.");
+  }
+
+  const rows = await tx.$queryRaw<Array<{ id: string }>>(
+    Prisma.sql`
+      SELECT id
+      FROM users
+      WHERE id = ${userId}::uuid
+      FOR UPDATE
+    `,
+  );
+
+  return rows.length > 0;
+}
+
+/**
  * Global Lock Ordering Protocol — Level 1 (`papers`).
  * Deduplicates and sorts paper UUIDs in ascending lexicographical order before
  * executing `SELECT id FROM papers WHERE id = ANY($1::uuid[]) ORDER BY id ASC FOR UPDATE`

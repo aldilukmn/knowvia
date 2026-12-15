@@ -52,3 +52,47 @@ export async function enforcePublicReadRateLimit(
     );
   }
 }
+
+/**
+ * Enforces fail-closed rate limiting for authenticated mutation endpoints
+ * (combining per-user and per-IP key scoping so Redis unavailability fails closed with 503).
+ */
+export async function enforceAuthenticatedMutationRateLimit(
+  req: NextRequest,
+  userId: string,
+  scope: string,
+  limit: number,
+  windowMs: number = 3_600_000,
+): Promise<void> {
+  const clientIp = resolveRequestClientIp(req);
+  const result = await rateLimiter.consume({
+    key: `${scope}:user:${userId}:ip:${clientIp}`,
+    limit,
+    windowMs,
+    failMode: "closed",
+  });
+
+  if (!result.allowed) {
+    if (result.degraded) {
+      throw new AppError(
+        "SERVICE_UNAVAILABLE",
+        "Request cannot be processed while rate limiting is recovering.",
+        { statusCode: 503 },
+      );
+    }
+
+    throw new AppError(
+      "RATE_LIMITED",
+      "Too many requests. Please try again later.",
+      {
+        statusCode: 429,
+        details: [
+          {
+            retryAfterSeconds: result.retryAfterSeconds,
+            limit: result.limit,
+          },
+        ],
+      },
+    );
+  }
+}

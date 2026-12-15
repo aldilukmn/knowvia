@@ -1,0 +1,127 @@
+import type { Prisma } from "@prisma/client";
+import type { PrismaQueryClient } from "@/infrastructure/database/prisma";
+import { logger } from "@/lib/logger";
+import { sanitizeProvenanceUrl } from "./legal-license-policy";
+
+export type PaperFileAuditAction =
+  | "PAPER_FILE_UPLOAD_QUEUED"
+  | "PAPER_FILE_UPLOAD_DEDUPLICATED"
+  | "PAPER_FILE_ACQUIRE_QUEUED"
+  | "PAPER_FILE_ACQUIRE_LINK_OUT_ONLY"
+  | "PAPER_FILE_ACQUIRED"
+  | "PAPER_FILE_SCAN_CLEAN"
+  | "PAPER_FILE_SCAN_REJECTED"
+  | "PAPER_FILE_SCAN_FAILED"
+  | "PAPER_FILE_SCAN_RECONCILED"
+  | "PAPER_FILE_SCAN_RECONCILIATION_EXHAUSTED"
+  | "PAPER_FILE_MANUAL_RESCAN"
+  | "PAPER_FILE_ACCESS_ISSUED"
+  | "PAPER_FILE_ADMIN_ACCESS"
+  | "PAPER_FILE_DELETED"
+  | "PAPER_FILE_TAKEDOWN_DELETED"
+  | "PAPER_FILE_STORAGE_CLEANED"
+  | "PAPER_DELETED";
+
+export interface RecordAuditLogInput {
+  actorUserId: string | null;
+  action: PaperFileAuditAction;
+  entityType: "PaperFile" | "Paper";
+  entityId: string;
+  beforeState?: Record<string, unknown> | null;
+  afterState?: Record<string, unknown> | null;
+  requestId?: string | null;
+}
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function sanitizeAuditValue(key: string, value: unknown): unknown {
+  if (value === undefined) {
+    return undefined;
+  }
+  const lowerKey = key.toLowerCase();
+  if (
+    lowerKey.includes("password") ||
+    lowerKey.includes("secret") ||
+    lowerKey.includes("cookie") ||
+    lowerKey === "accessurl" ||
+    lowerKey === "signedurl" ||
+    lowerKey === "ephemeraldownloadurl"
+  ) {
+    return "[REDACTED]";
+  }
+  if (
+    typeof value === "string" &&
+    (lowerKey === "sourceurl" || lowerKey === "fallbackurl")
+  ) {
+    return sanitizeProvenanceUrl(value) ?? "[REDACTED]";
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeAuditValue(key, item));
+  }
+  if (value !== null && typeof value === "object") {
+    return sanitizeAuditRecord(value as Record<string, unknown>);
+  }
+  return value;
+}
+
+function sanitizeAuditRecord(
+  record: Record<string, unknown> | null | undefined,
+): Prisma.InputJsonValue | undefined {
+  if (!record) {
+    return undefined;
+  }
+  const sanitized: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(record)) {
+    const cleanVal = sanitizeAuditValue(key, value);
+    if (cleanVal !== undefined) {
+      sanitized[key] = cleanVal;
+    }
+  }
+  return sanitized as Prisma.InputJsonValue;
+}
+
+export async function recordPaperAuditLog(
+  db: PrismaQueryClient,
+  input: RecordAuditLogInput,
+): Promise<void> {
+  const safeRequestId =
+    input.requestId && UUID_REGEX.test(input.requestId)
+      ? input.requestId
+      : null;
+
+  await db.auditLog.create({
+    data: {
+      actorUserId: input.actorUserId,
+      action: input.action,
+      entityType: input.entityType,
+      entityId: input.entityId,
+      ...(input.beforeState
+        ? { beforeState: sanitizeAuditRecord(input.beforeState) }
+        : {}),
+      ...(input.afterState
+        ? { afterState: sanitizeAuditRecord(input.afterState) }
+        : {}),
+      requestId: safeRequestId,
+    },
+  });
+}
+
+export async function recordPaperAuditLogSafe(
+  db: PrismaQueryClient,
+  input: RecordAuditLogInput,
+): Promise<void> {
+  try {
+    await recordPaperAuditLog(db, input);
+  } catch (error) {
+    logger.warn(
+      {
+        action: input.action,
+        entityType: input.entityType,
+        entityId: input.entityId,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      },
+      "Non-blocking audit log write failed",
+    );
+  }
+}

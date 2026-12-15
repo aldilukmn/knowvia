@@ -1,4 +1,9 @@
-import { Queue, type ConnectionOptions, type JobsOptions } from "bullmq";
+import {
+  Queue,
+  type ConnectionOptions,
+  type DeduplicationOptions,
+  type JobsOptions,
+} from "bullmq";
 import { getServerEnv } from "@/config/env";
 import { parseRedisConnectionOptions } from "@/infrastructure/cache/redis";
 
@@ -12,13 +17,44 @@ export const QUEUE_NAMES = {
 
 export type KnowviaQueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
 
+export type PaperIngestionJobData =
+  | {
+      kind: "SCAN_PAPER_FILE";
+      paperId: string;
+      paperFileId: string;
+      storageKey: string;
+      requestedByUserId?: string;
+      requestId?: string;
+    }
+  | {
+      kind: "ACQUIRE_EXTERNAL_PDF";
+      paperId: string;
+      requestedByUserId: string;
+      preferredProvider?: "UNPAYWALL" | "OPENALEX";
+      requestId?: string;
+    }
+  | {
+      kind: "CLEANUP_ORPHAN_OBJECT";
+      bucket: "uploads";
+      storageKey: string;
+      reason: string;
+      paperFileId?: string;
+      requestId?: string;
+    }
+  | {
+      kind: "RECONCILE_PENDING_SCANS";
+      requestId?: string;
+    }
+  | {
+      kind?: undefined;
+      paperId?: string;
+      doi?: string;
+      provider?: string;
+      requestedByUserId?: string;
+    };
+
 export interface KnowviaJobDataMap {
-  [QUEUE_NAMES.PAPER_INGESTION]: {
-    paperId?: string;
-    doi?: string;
-    provider?: string;
-    requestedByUserId?: string;
-  };
+  [QUEUE_NAMES.PAPER_INGESTION]: PaperIngestionJobData;
   [QUEUE_NAMES.DOCUMENT_EXTRACTION]: {
     paperId: string;
     paperFileId: string;
@@ -140,11 +176,26 @@ export async function enqueueJob<K extends KnowviaQueueName>(
   data: KnowviaJobDataMap[K],
   options?: {
     jobId?: string;
+    deduplication?: DeduplicationOptions;
     queue?: Pick<Queue<KnowviaJobDataMap[K]>, "add">;
   },
 ): Promise<{ id?: string; queueName: K }> {
   const queue = options?.queue ?? getQueue(queueName);
-  const jobName = `${queueName}:job`;
+  const jobName =
+    typeof (data as { kind?: string }).kind === "string"
+      ? (data as { kind: string }).kind
+      : `${queueName}:job`;
+
+  const jobOptions: JobsOptions | undefined =
+    options?.jobId || options?.deduplication
+      ? {
+          ...(options.jobId ? { jobId: options.jobId } : {}),
+          ...(options.deduplication
+            ? { deduplication: options.deduplication }
+            : {}),
+        }
+      : undefined;
+
   const job = await (
     queue as unknown as {
       add: (
@@ -153,11 +204,40 @@ export async function enqueueJob<K extends KnowviaQueueName>(
         opts?: JobsOptions,
       ) => Promise<{ id?: string }>;
     }
-  ).add(jobName, data, options?.jobId ? { jobId: options.jobId } : undefined);
+  ).add(jobName, data, jobOptions);
 
   return {
     id: job.id,
     queueName,
+  };
+}
+
+const IN_FLIGHT_JOB_STATES = new Set([
+  "waiting",
+  "active",
+  "delayed",
+  "prioritized",
+  "waiting-children",
+]);
+
+export type DeduplicatedQueueInspectLike = Pick<
+  Queue,
+  "getDeduplicationJobId" | "getJobState"
+>;
+
+export async function isDeduplicatedJobInFlight(
+  queue: DeduplicatedQueueInspectLike,
+  deduplicationId: string,
+): Promise<{ inFlight: boolean; jobId: string | null; state: string | null }> {
+  const jobId = await queue.getDeduplicationJobId(deduplicationId);
+  if (!jobId) {
+    return { inFlight: false, jobId: null, state: null };
+  }
+  const state = await queue.getJobState(jobId);
+  return {
+    inFlight: IN_FLIGHT_JOB_STATES.has(state),
+    jobId,
+    state,
   };
 }
 

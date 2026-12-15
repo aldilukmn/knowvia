@@ -375,7 +375,11 @@ model PaperFile {
   checksumSha256   String         @map("checksum_sha256") @db.Char(64)
   accessType       FileAccessType @map("access_type")
   license          String?        @db.VarChar(120)
+  sourceProvider   PaperProvider? @map("source_provider")
+  sourceUrl        String?        @map("source_url") @db.Text
   scanStatus       FileScanStatus @default(PENDING) @map("scan_status")
+  scannedAt        DateTime?      @map("scanned_at") @db.Timestamptz
+  scanError        String?        @map("scan_error") @db.Text
   uploadedBy       String?        @map("uploaded_by") @db.Uuid
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
 
@@ -386,6 +390,7 @@ model PaperFile {
   @@unique([id, paperId])
   @@index([paperId])
   @@index([uploadedBy])
+  @@index([paperId, checksumSha256])
   @@map("paper_files")
 }
 

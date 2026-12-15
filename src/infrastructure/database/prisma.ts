@@ -72,6 +72,36 @@ export function getPrismaClient(): PrismaClient {
   return client;
 }
 
+export function buildSingleConnectionDatabaseUrl(
+  rawUrl: string,
+  platform: NodeJS.Platform = process.platform,
+): string {
+  const normalized = normalizeLocalDatabaseUrl(rawUrl, platform);
+  try {
+    const parsed = new URL(normalized);
+    parsed.searchParams.set("connection_limit", "1");
+    if (!parsed.searchParams.has("pool_timeout")) {
+      parsed.searchParams.set("pool_timeout", "5");
+    }
+    return parsed.toString();
+  } catch {
+    return normalized;
+  }
+}
+
+/**
+ * Creates an unpooled single-connection PrismaClient (`connection_limit=1`)
+ * exclusively for holding and releasing PostgreSQL session advisory locks
+ * across an entire reconciler sweep on the exact same backend connection.
+ */
+export function createReconcilerLockClient(): PrismaClient {
+  const env = getServerEnv();
+  return new PrismaClient({
+    datasourceUrl: buildSingleConnectionDatabaseUrl(env.DATABASE_URL),
+    log: [{ emit: "event", level: "error" }],
+  });
+}
+
 export async function checkPrismaHealth(
   client: Pick<PrismaClient, "$queryRaw"> = getPrismaClient(),
 ): Promise<boolean> {

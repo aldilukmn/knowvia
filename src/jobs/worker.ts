@@ -5,9 +5,15 @@ import {
   QUEUE_CONFIGS,
   QUEUE_NAMES,
   getBullMqConnectionOptions,
+  getQueue,
   type KnowviaQueueName,
 } from "@/infrastructure/queue/queues";
 import { logger } from "@/lib/logger";
+import { RECONCILE_INTERVAL_MS } from "@/lib/research/files/file-limits";
+import {
+  createPaperIngestionHandler,
+  recordTerminalScanFailureAudit,
+} from "./handlers/paper-ingestion.handler";
 
 export type KnowviaWorkerHandler = (job: Job) => Promise<unknown>;
 
@@ -35,6 +41,25 @@ function createSkeletonProcessor(queueName: KnowviaQueueName): KnowviaWorkerHand
   };
 }
 
+export async function registerReconcileJobScheduler(
+  connection: ConnectionOptions = getBullMqConnectionOptions(),
+): Promise<void> {
+  const queue = getQueue(QUEUE_NAMES.PAPER_INGESTION, connection);
+  await queue.upsertJobScheduler(
+    "reconcile-pending-scans",
+    { every: RECONCILE_INTERVAL_MS },
+    {
+      name: "RECONCILE_PENDING_SCANS",
+      data: { kind: "RECONCILE_PENDING_SCANS" },
+      opts: {
+        attempts: 1,
+        removeOnComplete: { count: 20 },
+        removeOnFail: { count: 50 },
+      },
+    },
+  );
+}
+
 /**
  * Instantiates isolated BullMQ workers for background processing.
  * Intended exclusively for the standalone worker process (`src/jobs/worker.ts`),
@@ -46,10 +71,16 @@ export function createKnowviaWorkers(
   const connection = options.connection ?? getBullMqConnectionOptions();
   const queueNames = Object.values(QUEUE_NAMES) as KnowviaQueueName[];
 
+  const defaultHandlers: KnowviaWorkerHandlers = {
+    [QUEUE_NAMES.PAPER_INGESTION]: createPaperIngestionHandler(),
+  };
+
   return queueNames.map((queueName) => {
     const policy = QUEUE_CONFIGS[queueName];
     const processor =
-      options.handlers?.[queueName] ?? createSkeletonProcessor(queueName);
+      options.handlers?.[queueName] ??
+      defaultHandlers[queueName] ??
+      createSkeletonProcessor(queueName);
 
     const worker = new Worker(queueName, processor, {
       connection,
@@ -67,6 +98,10 @@ export function createKnowviaWorkers(
         },
         "BullMQ job failed",
       );
+
+      if (queueName === QUEUE_NAMES.PAPER_INGESTION) {
+        void recordTerminalScanFailureAudit(job, err);
+      }
     });
 
     worker.on("error", (err) => {
@@ -88,8 +123,37 @@ export async function shutdownWorkers(workers: readonly Worker[]): Promise<void>
   await Promise.allSettled(workers.map((worker) => worker.close()));
 }
 
+async function startReconcileSchedulerWithRetry(
+  maxAttempts: number = 5,
+): Promise<void> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await registerReconcileJobScheduler();
+      logger.info(
+        { intervalMs: RECONCILE_INTERVAL_MS },
+        "Registered single BullMQ reconciler Job Scheduler",
+      );
+      return;
+    } catch (error) {
+      logger.warn(
+        {
+          attempt,
+          maxAttempts,
+          error: sanitizeRedisErrorMessage(error),
+        },
+        "Failed to register BullMQ reconciler Job Scheduler at startup",
+      );
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+      }
+    }
+  }
+}
+
 function startWorkerRuntime(): void {
   const workers = createKnowviaWorkers();
+  void startReconcileSchedulerWithRetry();
+
   logger.info(
     { queues: Object.values(QUEUE_NAMES) },
     "Knowvia BullMQ workers started",
