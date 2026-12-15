@@ -9,7 +9,7 @@
 
 ## 1. Ringkasan Eksekutif
 
-Seluruh rangkaian pengujian wajib untuk **Phase 2.4B — Full-Text Extraction & OCR** telah dijalankan langsung terhadap kode implementasi aktual serta infrastruktur nyata (**PostgreSQL 16 + pgvector, Redis 7, MinIO S3, dan Chromium Playwright**). **Semua 7 gerbang verifikasi dan 14 skenario wajib dinyatakan LULUS tanpa tes gagal maupun dilewati.**
+Seluruh rangkaian pengujian wajib untuk **Phase 2.4B — Full-Text Extraction & OCR** telah dijalankan langsung terhadap kode implementasi aktual serta infrastruktur nyata (**PostgreSQL 16 + pgvector, Redis 7, MinIO S3, dan Chromium Playwright**). **Semua 8 gerbang pemeriksaan verifikasi pada tabel hasil uji (dengan validasi/generasi serta deploy/status Prisma tercatat sebagai dua baris terpisah) dan 14 skenario wajib dinyatakan LULUS tanpa tes gagal maupun dilewati.**
 
 ---
 
