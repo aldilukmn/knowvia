@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Info, Search } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +15,8 @@ import {
 import { Input } from "@/components/ui/input";
 
 export function SearchTriggerDialog() {
+  const locale = useLocale();
+  const router = useRouter();
   const tNav = useTranslations("nav");
   const tSearch = useTranslations("searchDialog");
   const tCommon = useTranslations("common");
@@ -30,6 +34,17 @@ export function SearchTriggerDialog() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = query.trim();
+    const targetUrl =
+      trimmed.length > 0
+        ? `/${locale}/papers?q=${encodeURIComponent(trimmed)}`
+        : `/${locale}/papers`;
+    setOpen(false);
+    router.push(targetUrl);
+  }
 
   return (
     <>
@@ -54,20 +69,23 @@ export function SearchTriggerDialog() {
             <DialogDescription>{tSearch("description")}</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-fg-tertiary"
-                aria-hidden="true"
-              />
-              <Input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={tSearch("placeholder")}
-                aria-label={tSearch("title")}
-                className="pl-9"
-                autoFocus
-              />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-fg-tertiary"
+                  aria-hidden="true"
+                />
+                <Input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={tSearch("placeholder")}
+                  aria-label={tSearch("title")}
+                  className="pl-9"
+                  autoFocus
+                />
+              </div>
+              <Button type="submit">{tSearch("submit")}</Button>
             </div>
 
             <div className="rounded-lg border border-info-border bg-info-soft p-3.5 text-info">
@@ -81,7 +99,7 @@ export function SearchTriggerDialog() {
                 </div>
               </div>
             </div>
-          </div>
+          </form>
         </DialogContent>
       </Dialog>
     </>

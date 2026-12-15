@@ -38,8 +38,9 @@
     "title": "Telusuri Knowvia",
     "description": "Ketik pertanyaan ilmiah, kata kunci topik, atau tempel pengenal DOI penelitian.",
     "placeholder": "Contoh: dampak kurang tidur terhadap konsolidasi memori atau 10.1038/...",
-    "noticeTitle": "Fondasi UI aktif — pencarian terhubung di fase berikutnya",
-    "noticeBody": "Kotak pencarian global sudah siap untuk pintasan Ctrl+K dan navigasi keyboard. Indeks pencarian hibrida dan lookup DOI akan diaktifkan pada Phase 1.7B dan Phase 2."
+    "submit": "Telusuri Perpustakaan",
+    "noticeTitle": "Pencarian Terpadu Perpustakaan Riset aktif",
+    "noticeBody": "Tekan Enter untuk membuka Perpustakaan Riset yang menggabungkan katalog Knowvia dengan penemuan OpenAlex."
   },
   "footer": {
     "tagline": "A pathway to knowledge.",
@@ -247,6 +248,106 @@
       "title": "Deep Dive Tidak Ditemukan",
       "description": "Artikel yang Anda cari belum diterbitkan atau belum tersedia dalam bahasa yang diminta.",
       "backToExplore": "Kembali ke Eksplorasi"
+    }
+  },
+  "papers": {
+    "metaTitle": "Perpustakaan Riset",
+    "metaDescription": "Telusuri literatur ilmiah terkurasi Knowvia dan penemuan eksternal OpenAlex dalam satu katalog terpadu.",
+    "eyebrow": "Perpustakaan Riset Terpadu",
+    "heading": "Temukan literatur ilmiah dari katalog Knowvia dan penemuan eksternal.",
+    "description": "Cari berdasarkan judul, topik, penulis, atau DOI. Hasil internal dan OpenAlex direkonsiliasi tanpa duplikasi; detail paper eksternal baru disimpan saat Anda membukanya.",
+    "searchPlaceholder": "Cari judul paper, kata kunci riset, nama penulis, atau DOI...",
+    "searchLabel": "Kueri pencarian perpustakaan riset",
+    "searchButton": "Cari",
+    "resetFilters": "Atur ulang filter",
+    "filters": {
+      "yearFromLabel": "Tahun mulai",
+      "yearFromPlaceholder": "cth. 2020",
+      "yearToLabel": "Tahun akhir",
+      "yearToPlaceholder": "cth. 2026",
+      "openAccessLabel": "Akses terbuka",
+      "openAccessAll": "Semua akses",
+      "openAccessOnly": "Hanya Open Access",
+      "sortLabel": "Urutkan",
+      "sortRelevance": "Relevansi (Tersegmen)",
+      "sortCitations": "Sitasi terbanyak",
+      "sortNewest": "Terbaru",
+      "applyFilters": "Terapkan"
+    },
+    "status": {
+      "inLibrary": "Di Perpustakaan",
+      "external": "Eksternal",
+      "ambiguous": "Kandidat Perlu Tinjauan",
+      "curated": "Terkurasi",
+      "openAccess": "Open Access",
+      "closedAccess": "Akses Tertutup",
+      "accessUnknown": "Status OA tidak diketahui"
+    },
+    "metrics": {
+      "citationsCount": "{count} sitasi",
+      "citationsZero": "0 sitasi",
+      "citationsUnknown": "Sitasi tidak diketahui",
+      "internalCount": "{count} hasil internal",
+      "externalCount": "{count} hasil eksternal",
+      "deduplicatedNote": "{count} duplikasi kanonis disatukan"
+    },
+    "actions": {
+      "openDetail": "Buka Detail Paper",
+      "inspectAndSave": "Lihat & Simpan ke Perpustakaan",
+      "readDeepDive": "Baca Deep Dive",
+      "previousPage": "Sebelumnya",
+      "nextPage": "Berikutnya",
+      "backToLibrary": "Kembali ke Perpustakaan Riset",
+      "retry": "Coba Lagi",
+      "viewLandingPage": "Buka Halaman Sumber",
+      "viewExternalRecord": "Lihat Rekor Penyedia"
+    },
+    "states": {
+      "loadingTitle": "Menelusuri literatur ilmiah...",
+      "emptyTitle": "Tidak ada paper yang cocok ditemukan",
+      "emptyDescription": "Coba ubah kata kunci, rentang tahun terbit, atau filter Open Access Anda.",
+      "errorTitle": "Gagal memuat hasil pencarian",
+      "errorDescription": "Terjadi gangguan sementara saat menghubungi layanan pencarian.",
+      "degradedTitle": "Penemuan eksternal sedang terganggu sementara",
+      "degradedDescription": "Hasil dari katalog internal Knowvia tetap ditampilkan. Coba muat ulang sebentar lagi untuk hasil OpenAlex.",
+      "pageIndicator": "Halaman {page}",
+      "ambiguousBanner": "Beberapa kandidat cocok ditemukan di katalog; tidak digabungkan otomatis."
+    },
+    "detail": {
+      "metaFallbackTitle": "Detail Paper",
+      "abstractHeading": "Abstrak",
+      "noAbstract": "Abstrak belum tersedia dari penyedia atau kurasi untuk paper ini.",
+      "authorsHeading": "Penulis",
+      "noAuthors": "Informasi penulis belum tersedia.",
+      "correspondingAuthor": "Penulis Korespondensi",
+      "metadataHeading": "Metadata Bibliografis & Akses",
+      "doiLabel": "DOI",
+      "yearLabel": "Tahun Terbit",
+      "dateLabel": "Tanggal Terbit",
+      "journalLabel": "Jurnal / Sumber",
+      "publisherLabel": "Penerbit",
+      "typeLabel": "Tipe Dokumen",
+      "languageLabel": "Bahasa",
+      "citationsLabel": "Jumlah Sitasi",
+      "openAccessLabel": "Status Open Access",
+      "topicsHeading": "Topik Terkait",
+      "deepDivesHeading": "Deep Dive Terkait",
+      "relatedHeading": "Penelitian Terkait",
+      "sourcesHeading": "Sumber & Provenance Eksternal",
+      "unavailable": "Tidak tersedia",
+      "curatedNote": "Metadata paper ini berstatus terkurasi dan dilindungi dari penimpaan otomatis."
+    },
+    "ingestion": {
+      "loadingTitle": "Menyinkronkan detail paper...",
+      "errorTitle": "Gagal mengambil atau menyimpan detail paper eksternal",
+      "errorDescription": "Layanan penyedia eksternal gagal merespons atau sementara tidak tersedia. Tidak ada rekor duplikat yang dibuat.",
+      "ambiguousTitle": "Identitas Paper Memerlukan Tinjauan",
+      "ambiguousDescription": "Ditemukan kandidat dengan kemiripan judul/identitas yang ambigu di katalog Knowvia. Demi integritas data, sistem tidak menggabungkan atau membuat duplikat secara otomatis.",
+      "ambiguousReasonLabel": "Alasan penahanan",
+      "ambiguousCandidatesLabel": "Kandidat di Perpustakaan",
+      "inspectCandidate": "Lihat Kandidat #{index}",
+      "notFoundTitle": "Paper Tidak Ditemukan",
+      "notFoundDescription": "Rekor paper yang diminta tidak ditemukan atau pengenalnya tidak valid."
     }
   },
   "theme": {

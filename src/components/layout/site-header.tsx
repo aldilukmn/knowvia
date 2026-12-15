@@ -160,13 +160,21 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
               href="/"
               className={cn(
                 navLinkClass,
-                "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
+                (pathname === "/" || pathname.startsWith("/deep-dive")) &&
+                  "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
               )}
             >
               {tNav("explore")}
             </Link>
 
-            <Link href="/#featured-deep-dives" className={navLinkClass}>
+            <Link
+              href="/papers"
+              className={cn(
+                navLinkClass,
+                pathname.startsWith("/papers") &&
+                  "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
+              )}
+            >
               <span className="min-[1200px]:hidden">
                 {tNav("libraryCompact")}
               </span>
@@ -312,12 +320,16 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
                     <span>{tNav("explore")}</span>
                   </Link>
                   <Link
-                    href="/#upcoming-modules"
+                    href="/papers"
                     onClick={() => setDrawerOpen(false)}
-                    className="inline-flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium text-foreground hover:bg-muted"
+                    className={cn(
+                      "inline-flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium",
+                      pathname.startsWith("/papers")
+                        ? "bg-primary-soft text-primary"
+                        : "text-foreground hover:bg-muted",
+                    )}
                   >
                     <span>{tNav("library")}</span>
-                    <Badge variant="outline">{tNav("comingSoon")}</Badge>
                   </Link>
                   <Link
                     href="/#upcoming-modules"

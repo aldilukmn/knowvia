@@ -38,8 +38,9 @@
     "title": "Search Knowvia",
     "description": "Type a scientific question, topic keyword, or paste a paper DOI identifier.",
     "placeholder": "Example: how sleep affects memory consolidation or 10.1038/...",
-    "noticeTitle": "UI foundation active — search connects in upcoming phases",
-    "noticeBody": "The global search dialog is ready for the Ctrl+K shortcut and keyboard navigation. Hybrid search and DOI lookup will connect in Phase 1.7B and Phase 2."
+    "submit": "Search Library",
+    "noticeTitle": "Unified Research Library search is active",
+    "noticeBody": "Press Enter to search across Knowvia's internal catalog and OpenAlex discovery in one unified library."
   },
   "footer": {
     "tagline": "A pathway to knowledge.",
@@ -247,6 +248,106 @@
       "title": "Deep Dive Not Found",
       "description": "The requested article is not published or is not yet available in this language.",
       "backToExplore": "Back to Explore"
+    }
+  },
+  "papers": {
+    "metaTitle": "Research Library",
+    "metaDescription": "Discover Knowvia's curated scholarly catalog alongside OpenAlex external literature in one unified search experience.",
+    "eyebrow": "Unified Research Library",
+    "heading": "Explore scientific literature across Knowvia's library and OpenAlex.",
+    "description": "Search by title, keyword, author, or DOI. Internal and OpenAlex records are reconciled without duplicates; external papers persist only when you open their detail view.",
+    "searchPlaceholder": "Search paper titles, research keywords, authors, or DOI...",
+    "searchLabel": "Research library search query",
+    "searchButton": "Search",
+    "resetFilters": "Reset filters",
+    "filters": {
+      "yearFromLabel": "From year",
+      "yearFromPlaceholder": "e.g. 2020",
+      "yearToLabel": "To year",
+      "yearToPlaceholder": "e.g. 2026",
+      "openAccessLabel": "Open Access",
+      "openAccessAll": "All access levels",
+      "openAccessOnly": "Open Access only",
+      "sortLabel": "Sort by",
+      "sortRelevance": "Relevance (Segmented)",
+      "sortCitations": "Most cited",
+      "sortNewest": "Newest",
+      "applyFilters": "Apply"
+    },
+    "status": {
+      "inLibrary": "In Library",
+      "external": "External",
+      "ambiguous": "Needs Review",
+      "curated": "Curated",
+      "openAccess": "Open Access",
+      "closedAccess": "Closed access",
+      "accessUnknown": "OA status unknown"
+    },
+    "metrics": {
+      "citationsCount": "{count} citations",
+      "citationsZero": "0 citations",
+      "citationsUnknown": "Citations unknown",
+      "internalCount": "{count} internal results",
+      "externalCount": "{count} external results",
+      "deduplicatedNote": "{count} canonical duplicates reconciled"
+    },
+    "actions": {
+      "openDetail": "View Paper Detail",
+      "inspectAndSave": "Open & Save to Library",
+      "readDeepDive": "Read Deep Dive",
+      "previousPage": "Previous",
+      "nextPage": "Next",
+      "backToLibrary": "Back to Research Library",
+      "retry": "Retry",
+      "viewLandingPage": "Open Source Page",
+      "viewExternalRecord": "View Provider Record"
+    },
+    "states": {
+      "loadingTitle": "Searching scholarly literature...",
+      "emptyTitle": "No matching papers found",
+      "emptyDescription": "Try adjusting your search query, publication year bounds, or Open Access filter.",
+      "errorTitle": "Unable to load search results",
+      "errorDescription": "A temporary error occurred while contacting the search service.",
+      "degradedTitle": "External discovery is temporarily degraded",
+      "degradedDescription": "Internal Knowvia Research Library results are shown below. Try refreshing shortly for OpenAlex discovery.",
+      "pageIndicator": "Page {page}",
+      "ambiguousBanner": "Potential match requires review; not merged automatically."
+    },
+    "detail": {
+      "metaFallbackTitle": "Paper Detail",
+      "abstractHeading": "Abstract",
+      "noAbstract": "No abstract is currently available for this paper.",
+      "authorsHeading": "Authors",
+      "noAuthors": "Author metadata is not available.",
+      "correspondingAuthor": "Corresponding author",
+      "metadataHeading": "Bibliographic & Access Metadata",
+      "doiLabel": "DOI",
+      "yearLabel": "Publication Year",
+      "dateLabel": "Publication Date",
+      "journalLabel": "Journal / Venue",
+      "publisherLabel": "Publisher",
+      "typeLabel": "Document Type",
+      "languageLabel": "Language",
+      "citationsLabel": "Citation Count",
+      "openAccessLabel": "Open Access Status",
+      "topicsHeading": "Topics",
+      "deepDivesHeading": "Linked Deep Dives",
+      "relatedHeading": "Related Papers",
+      "sourcesHeading": "External Identifiers & Provenance",
+      "unavailable": "Unavailable",
+      "curatedNote": "This paper's curated metadata is protected against automatic provider overwrites."
+    },
+    "ingestion": {
+      "loadingTitle": "Resolving paper detail...",
+      "errorTitle": "Unable to retrieve or save external paper detail",
+      "errorDescription": "The external provider could not be reached or returned a temporary error. No duplicate record was created.",
+      "ambiguousTitle": "Paper Identity Requires Review",
+      "ambiguousDescription": "Plausible existing candidates were found in Knowvia's library with ambiguous identity cues. To preserve data integrity, no automatic merge or duplicate creation was performed.",
+      "ambiguousReasonLabel": "Resolution status",
+      "ambiguousCandidatesLabel": "Existing Library Candidates",
+      "inspectCandidate": "Inspect Candidate #{index}",
+      "notFoundTitle": "Paper Not Found",
+      "notFoundDescription": "The requested paper record could not be found or has an invalid identifier."
     }
   },
   "theme": {

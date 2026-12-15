@@ -47,8 +47,8 @@ export function SiteFooter({ user = null }: SiteFooterProps) {
               </li>
               <li>
                 <Link
-                  href="/#upcoming-modules"
-                  className="text-muted-foreground hover:text-foreground hover:underline"
+                  href="/papers"
+                  className="text-foreground hover:text-primary hover:underline"
                 >
                   {tNav("library")}
                 </Link>
