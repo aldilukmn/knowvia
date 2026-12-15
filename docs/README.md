@@ -41,6 +41,8 @@ Indeks pusat dokumentasi arsitektur, sistem desain, dan laporan implementasi pro
 | **Keputusan Skema Phase 2.2** | [`PHASE_2.2_SCHEMA_DECISION.md`](./reports/PHASE_2.2_SCHEMA_DECISION.md) | Audit dan keputusan arsitektur **Opsi A** (disetujui) untuk `citationCount Int?`, `openAccess Boolean?`, dan `metadataProvenance Json?` |
 | **Laporan Phase 2.2** | [`PHASE_2.2_IMPLEMENTATION_REPORT.md`](./reports/PHASE_2.2_IMPLEMENTATION_REPORT.md) | Normalisasi kanonis, provenance versi 1 tervalidasi Zod, migrasi nullable PostgreSQL, resolusi identitas, kebijakan merge/proteksi `isCurated`, & repository transaksional |
 | **Laporan Phase 2.3** | [`PHASE_2.3_IMPLEMENTATION_REPORT.md`](./reports/PHASE_2.3_IMPLEMENTATION_REPORT.md) | Pencarian terfederasi terpadu (`/[locale]/papers`), rekonsiliasi non-persisten, *detail-triggered ingestion* idempoten, pengayaan selektif Crossref/Unpaywall, 5 API publik, & uji E2E lengkap |
+| **Audit Final Phase 2.3** | [`PHASE_2.3_FINAL_AUDIT_REPORT.md`](./reports/PHASE_2.3_FINAL_AUDIT_REPORT.md) | Audit independen pencarian terfederasi, *live API smoke test* OpenAlex/Crossref/Unpaywall, keamanan ingesti, verifikasi Git, & temuan *race condition* UI (`PASS WITH MINOR ISSUES`) |
+| **Hardening Phase 2.3.1** | [`PHASE_2.3.1_HARDENING_REPORT.md`](./reports/PHASE_2.3.1_HARDENING_REPORT.md) | Penyelesaian temuan audit Phase 2.3: *race guard* `ResearchLibraryClient`, `prefetch={false}` tautan eksternal, pemisahan lookup rekonsiliasi eksak vs heuristik, koreksi dokumen, & uji E2E 3x berturut-turut |
 
 ---
 
@@ -89,7 +91,9 @@ docs/
     ├── PHASE_2.1_IMPLEMENTATION_REPORT.md
     ├── PHASE_2.2_SCHEMA_DECISION.md
     ├── PHASE_2.2_IMPLEMENTATION_REPORT.md
-    └── PHASE_2.3_IMPLEMENTATION_REPORT.md
+    ├── PHASE_2.3_IMPLEMENTATION_REPORT.md
+    ├── PHASE_2.3_FINAL_AUDIT_REPORT.md
+    └── PHASE_2.3.1_HARDENING_REPORT.md
 ```
 
 ---

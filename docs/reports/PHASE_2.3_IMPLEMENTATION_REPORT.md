@@ -40,7 +40,8 @@ Pencapaian utama:
 Lokasi utama: `src/lib/research/search/`
 
 1. **`search.types.ts`:**
-   - Skema Zod `UnifiedPaperSearchQuerySchema` dan helper `parseUnifiedSearchParams()` untuk query `q`, `page`, `perPage`, `sort` (`relevance` | `cited_by_count` | `publication_date`), `yearFrom`, `yearTo`, `openAccess` (`all` | `true` | `false`), dan `source` (`all` | `internal` | `external`).
+   - Skema Zod `UnifiedPaperSearchQuerySchema` dan helper `parseUnifiedSearchParams()` untuk query `q`, `page`, `perPage`, `sort` (`relevance` | `cited_by_count` | `publication_date`), `yearFrom`, `yearTo`, dan `openAccess` (`all` | `true`).
+   - Catatan urutan & paginasi aktual: mode `relevance` bersifat tersegmentasi (`IN_LIBRARY` terkurasi di atas, diikuti `EXTERNAL` OpenAlex) tanpa *global cross-source relevance ranking*, sedangkan `cited_by_count` dan `publication_date` mengurutkan gabungan item pada jendela halaman aktif (*per-page merge*), bukan *global merged pagination*. `combinedTotalCount` bernilai `null` saat OpenAlex aktif.
    - Skema item hasil `UnifiedSearchResultItemSchema` dengan status sumber (`IN_LIBRARY` / `EXTERNAL`) dan status identitas (`CANONICAL` / `EXTERNAL_NEW` / `AMBIGUOUS_CANDIDATE`).
 2. **`internal-search.repository.ts`:**
    - `searchInternalPapers()`: kueri read-only ke `Paper` PostgreSQL (judul, abstrak, DOI, nama penulis, relasi `externalIds`, dan tautan `deepDives`).
