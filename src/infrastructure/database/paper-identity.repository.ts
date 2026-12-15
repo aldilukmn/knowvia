@@ -127,6 +127,15 @@ export interface PaperIdentityTx {
         })
       | null
     >;
+    create?(args: {
+      data: {
+        paperId: string;
+        provider: PaperProvider;
+        externalId: string;
+        sourceUrl?: string | null;
+        lastSyncedAt?: Date;
+      };
+    }): Promise<StoredPaperExternalIdRow>;
     upsert(args: {
       where: {
         provider_externalId: {
@@ -190,6 +199,15 @@ export interface PaperIdentityTx {
     }): Promise<{ id: string }>;
   };
   paperAuthor: {
+    create?(args: {
+      data: {
+        paperId: string;
+        provider: PaperProvider;
+        externalId: string;
+        sourceUrl?: string | null;
+        lastSyncedAt?: Date;
+      };
+    }): Promise<StoredPaperExternalIdRow>;
     upsert(args: {
       where: {
         paperId_authorId: {
@@ -538,6 +556,19 @@ export async function attachProviderExternalId(
       "CONFLICT",
       `External ID (${input.provider}, ${externalId}) is already linked to another paper.`,
     );
+  }
+
+  if (!existing && tx.paperExternalId.create) {
+    await tx.paperExternalId.create({
+      data: {
+        paperId: input.paperId,
+        provider: input.provider,
+        externalId,
+        sourceUrl: input.sourceUrl,
+        lastSyncedAt: syncedAt,
+      },
+    });
+    return { attached: true };
   }
 
   await tx.paperExternalId.upsert({
