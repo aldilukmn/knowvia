@@ -142,7 +142,8 @@ Diimplementasikan di [paper-identity.repository.ts](../../src/infrastructure/dat
 | `pnpm db:generate` | Regenerasi Prisma Client v6.19.3 dengan tipe nullable | **PASS** (exit 0) |
 | `pnpm typecheck` (`tsc --noEmit`) | TypeScript strict + `noUncheckedIndexedAccess` | **PASS** (exit 0) |
 | `pnpm lint` (`eslint .`) | Seluruh source & test files | **PASS** (0 error, 0 warning) |
-| `pnpm exec vitest run` | **24 file test, 146 pengujian** (termasuk skema, migrasi, normalisasi, provenance versi 1, matriks `null`/`0`/`false`, resolusi identitas, repository transaksional, DTO nullable, UI reader/explore, serta regresi Phase 1 & 2.1) | **PASS** (`24/24` file, `146/146` test) |
+| `pnpm exec vitest run` | **24 file unit test, 146 pengujian** (termasuk skema, migrasi, normalisasi, provenance versi 1, matriks `null`/`0`/`false`, resolusi identitas, repository transaksional, DTO nullable, UI reader/explore, serta regresi Phase 1 & 2.1) | **PASS** (`24/24` file, `146/146` test) |
+| `pnpm test:integration` (`vitest.integration.config.ts`) | **7 skenario integrasi PostgreSQL 16 nyata** (`tests/integration/paper-identity-repository.pg.test.ts`: DOI/`(provider, externalId)`/konservatif bibliografi/`AMBIGUOUS`, constraint unik `P2002`, race condition konkurensi dengan & tanpa DOI, rollback atomik transaksi nyata, sinkronisasi & penggantian `PaperAuthor`, proteksi `isCurated`, pelestarian SQL `NULL`/`0`/`false`, serta provenance JSONB v1) | **PASS** (`7/7` test, 0 baris uji tersisa, 3 seed utuh) |
 | `pnpm build` (`next build`) | Kompilasi & build produksi Next.js 15 App Router | **PASS** (exit 0) |
 | `pnpm db:migrate:deploy` (live PostgreSQL 16) | Penerapan `20261215000000_nullable_paper_metadata_and_provenance` + verifikasi `information_schema` & `pg_indexes` | **PASS** (`Database schema is up to date!`) |
 | `pnpm exec prisma db seed` (2x berurutan) | Uji idempotensi seed + pelestarian `papers` (`42/29/7`, `true/true/false`, `is_curated = true`, `prov_is_null = true`) | **PASS** (2/2 exit 0) |
@@ -151,15 +152,41 @@ Diimplementasikan di [paper-identity.repository.ts](../../src/infrastructure/dat
 
 ---
 
-## 10. Keterbatasan yang Diketahui
+## 10. Review Kebijakan Proteksi Metadata Terkurasi (`CURATED_PROTECTED_FIELDS`)
 
-1. **Uji Persistensi Repository Menggunakan Simulator DB Transaksional In-Memory:** Operasi logika `persistNormalizedPaper()`, rollback, proteksi `isCurated`, dan retry `P2002` pada unit test diverifikasi menggunakan `InMemoryPaperDatabase` terstruktur sesuai kontrak `PaperIdentityDb`, sementara PostgreSQL 16 live diverifikasi pada migrasi SQL, idempotensi seed 2x, struktur kolom/indeks, dan endpoint baca publik.
-2. **Kolom Bibliografi Lanjutan:** Field normalisasi kanonis seperti `subtitle`, `volume`, `issue`, `pageRange`, dan `pdfUrl` sudah didukung penuh pada `NormalizedPaperMetadataSchema`, `normalizeCanonicalPaper`, dan `mergeCanonicalPaperMetadata`, namun belum dipetakan ke kolom SQL tersendiri di tabel `papers` karena pembatasan skema Stage 2 hanya mencakup `citationCount`, `openAccess`, dan `metadataProvenance`.
-3. **Kontensi Worker Paralel Playwright pada Server Single-Instance Windows:** Menjalankan 6 worker Playwright secara bersamaan terhadap satu instance `next start` lokal di Windows sempat menimbulkan timeout/hydration glitch transien pada `explore-deep-dive.spec.ts:6`; pada eksekusi deterministik `--workers=1` dengan `KNOWVIA_E2E_SEED_FIXTURE=1`, seluruh 29 skenario lulus tanpa error.
+Hasil audit kebijakan pada `CURATED_PROTECTED_FIELDS` di [merge-policy.ts](../../src/lib/research/metadata/merge-policy.ts):
+
+- **Status Saat Ini (Disengaja / Intentional Fail-Safe):** Saat ini seluruh 22 field pelacakan termasuk `citationCount` dan `openAccess` tercantum di dalam `CURATED_PROTECTED_FIELDS`. Apabila `paper.isCurated === true`, pembaruan atau pengisian otomatis dari penyedia eksternal ditolak pada seluruh kolom metadata paper dan dicatat sebagai konflik berstatus `PROTECTED_CURATED`. Keputusan ini dipertahankan tanpa perubahan otomatis pada Phase 2.2 agar tidak ada klaim editorial terkurasi (misalnya status keterbukaan akses atau metrik yang sengaja dikunci oleh editor) yang tertimpa secara diam-diam oleh sinkronisasi penyedia.
+- **Rekomendasi Pembedaan Masa Depan (Phase 2.3+, Tanpa Perubahan Skema Saat Ini):**
+  1. Pisahkan `CURATED_EDITORIAL_FIELDS` (konten & identitas bibliografi inti: `title`, `subtitle`, `abstract`, `doi`, `publicationYear`, `publicationDate`, `publisher`, `journalName`, `volume`, `issue`, `pageRange`, `paperType`, `language`, `authors`, `landingPageUrl`, serta `paperTopics`) dari `PROVIDER_REFRESHABLE_METRICS` (`citationCount`, `openAccess`, `oaStatus`, `oaUrl`, `license`, `pdfUrl`).
+  2. Pada paper terkurasi, izinkan pembaruan metrik faktual (`citationCount`, `openAccess`) secara opsional **hanya jika** field tersebut belum memiliki atribusi `origin === "CURATED"` pada `metadataProvenance.fieldAttribution` dan dipanggil melalui mode sinkronisasi metrik yang eksplisit (*opt-in*), dengan tetap mempertahankan pencatatan riwayat perubahan pada `metadataProvenance`.
 
 ---
 
-## 11. Sisa Pekerjaan untuk Phase 2.3
+## 11. Verifikasi Git & Riwayat Commit
+
+- **Branch Aktif:** `phase/2.2-metadata-normalization`
+- **Garis Keturunan (Ancestry):**
+  - `phase/1-foundation` (`17a6e54`) → `phase/2.1-provider-foundation` (`edccba9`) → `phase/2.2-metadata-normalization` (terverifikasi via `git merge-base --is-ancestor`, tidak ada penulisan ulang riwayat Phase 1 maupun Phase 2.1).
+- **Commit Phase 2.2 pada `phase/2.2-metadata-normalization`:**
+  1. `8dc097c` — `feat: add nullable paper metadata and provenance persistence` (skema, migrasi SQL, provenance v1, normalisasi, resolusi identitas, merge policy, DTO/UI nullable, repository, 24 suite unit test, & indeks `docs/README.md`).
+  2. `d28fad2` — `test: add PostgreSQL 16 integration tests for paper identity repository` (konfigurasi Node `vitest.integration.config.ts`, skrip `test:integration`, penguatan `tx.paperExternalId.create` pada path `NEW`, & 7 skenario integrasi PostgreSQL 16 nyata).
+  3. Commit pembaruan laporan akhir ini (`docs: update Phase 2.2 report with PostgreSQL integration and policy review`).
+- **Kebersihan Working Tree & Keamanan:**
+  - Tidak ada secret atau `.env` yang di-stage/commit.
+  - Dua file laporan audit terdahulu (`docs/reports/GITGUARDIAN_SECURITY_AUDIT.md` dan `docs/reports/GIT_PHASE_COMMIT_REPORT.md`) tetap dibiarkan untracked dan tidak diikutsertakan.
+  - Migrasi SQL (`20261215000000_nullable_paper_metadata_and_provenance/migration.sql`) dan seluruh laporan Phase 2.2 tersimpan di commit branch dan di-push tanpa `--force` ke `origin/phase/2.2-metadata-normalization`.
+
+---
+
+## 12. Keterbatasan yang Tersisa
+
+1. **Kolom Bibliografi Lanjutan:** Field normalisasi kanonis seperti `subtitle`, `volume`, `issue`, `pageRange`, dan `pdfUrl` sudah didukung penuh pada `NormalizedPaperMetadataSchema`, `normalizeCanonicalPaper`, dan `mergeCanonicalPaperMetadata`, namun belum dipetakan ke kolom SQL tersendiri di tabel `papers` karena pembatasan skema Phase 2.2 hanya mencakup `citationCount`, `openAccess`, dan `metadataProvenance`.
+2. **Kontensi Worker Paralel Playwright pada Server Single-Instance Windows:** Menjalankan 6 worker Playwright secara bersamaan terhadap satu instance `next start` lokal di Windows sempat menimbulkan timeout/hydration glitch transien pada `explore-deep-dive.spec.ts:6`; pada eksekusi deterministik `--workers=1` dengan `KNOWVIA_E2E_SEED_FIXTURE=1`, seluruh 29 skenario lulus tanpa error.
+
+---
+
+## 13. Sisa Pekerjaan untuk Phase 2.3
 
 1. Orkestrasi pencarian terfederasi menggunakan OpenAlex sebagai primary discovery provider (hasil pencarian tetap sementara di memori/API).
 2. Endpoint & alur **Detail-Triggered Ingestion**: memanggil `persistNormalizedPaper()` ketika pengguna membuka detail paper yang belum tersimpan atau perlu sinkronisasi.
