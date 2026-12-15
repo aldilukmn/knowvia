@@ -1,0 +1,712 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum RoleName {
+  USER
+  EDITOR
+  ADMIN
+}
+
+enum LanguageCode {
+  id
+  en
+}
+
+enum PaperProvider {
+  OPENALEX
+  SEMANTIC_SCHOLAR
+  CROSSREF
+  PUBMED
+  UNPAYWALL
+  USER_UPLOAD
+}
+
+enum PaperRelationType {
+  CITES
+  CITED_BY
+  RELATED
+  SUPPORTS
+  CONTRADICTS
+  EXTENDS
+}
+
+enum FileAccessType {
+  OPEN_ACCESS
+  USER_UPLOAD
+  PUBLIC_DOMAIN
+  RESTRICTED_REFERENCE
+}
+
+enum FileScanStatus {
+  PENDING
+  CLEAN
+  REJECTED
+}
+
+enum AnalysisType {
+  PAPER_ANALYSIS
+  COMPARISON
+  CRITICAL_REVIEW
+  CUSTOM_QUESTION
+}
+
+enum AnalysisStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum AnalysisSectionType {
+  RESEARCH_QUESTION
+  BACKGROUND
+  OBJECTIVE
+  HYPOTHESIS
+  METHODOLOGY
+  SAMPLE
+  FINDINGS
+  STATISTICS
+  INTERPRETATION
+  LIMITATIONS
+  CRITICAL_ANALYSIS
+  IMPLICATIONS
+}
+
+enum DeepDiveSectionType {
+  RESEARCH_QUESTION
+  BACKGROUND
+  OBJECTIVE
+  HYPOTHESIS
+  METHODOLOGY
+  SAMPLE
+  FINDINGS
+  STATISTICS
+  INTERPRETATION
+  LIMITATIONS
+  CRITICAL_ANALYSIS
+  IMPLICATIONS
+  RELATED_RESEARCH
+  REFERENCES
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  UNVERIFIED
+  REJECTED
+}
+
+enum ContentStatus {
+  DRAFT
+  PROCESSING
+  REVIEW
+  REVISION
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CollectionVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+// ==========================================
+// 1. IDENTITY & ACCESS
+// ==========================================
+
+model User {
+  id                String       @id @default(uuid()) @db.Uuid
+  name              String?      @db.VarChar(150)
+  email             String       @unique @db.VarChar(255)
+  emailVerified     DateTime?    @map("email_verified") @db.Timestamptz
+  passwordHash      String?      @map("password_hash") @db.Text
+  image             String?      @db.Text
+  preferredLanguage LanguageCode @default(id) @map("preferred_language")
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  accounts          Account[]
+  sessions          Session[]
+  userRoles         UserRole[]
+  uploadedFiles     PaperFile[]
+  verifiedRelations PaperRelation[]    @relation("VerifiedRelations")
+  analysisRuns      AnalysisRun[]
+  analysisQuestions AnalysisQuestion[]
+  authoredDeepDives DeepDive[]         @relation("DeepDiveAuthor")
+  reviewedDeepDives DeepDive[]         @relation("DeepDiveReviewer")
+  editorialReviews  EditorialReview[]
+  auditLogs         AuditLog[]
+  collections       Collection[]
+  notes             Note[]
+  bookmarks         Bookmark[]
+  readingHistory    ReadingHistory[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(uuid()) @db.Uuid
+  userId            String  @map("user_id") @db.Uuid
+  type              String  @db.VarChar(50)
+  provider          String  @db.VarChar(50)
+  providerAccountId String  @map("provider_account_id") @db.VarChar(255)
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String? @db.VarChar(50)
+  scope             String? @db.Text
+  id_token          String? @db.Text
+  session_state     String? @db.Text
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique @map("session_token") @db.VarChar(255)
+  userId       String   @map("user_id") @db.Uuid
+  expires      DateTime @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String   @db.VarChar(255)
+  token      String   @db.VarChar(255)
+  expires    DateTime @db.Timestamptz
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        RoleName @unique
+  description String?  @db.VarChar(255)
+
+  userRoles UserRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId String @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+// ==========================================
+// 2. RESEARCH METADATA & TOPICS
+// ==========================================
+
+model Paper {
+  id              String    @id @default(uuid()) @db.Uuid
+  doi             String?   @unique @db.VarChar(255)
+  title           String    @db.Text
+  abstract        String?   @db.Text
+  publicationYear Int?      @map("publication_year")
+  publicationDate DateTime? @map("publication_date") @db.Date
+  publisher       String?   @db.VarChar(255)
+  journalName     String?   @map("journal_name") @db.VarChar(255)
+  paperType       String?   @map("paper_type") @db.VarChar(100)
+  language        String?   @db.VarChar(16)
+  citationCount   Int       @default(0) @map("citation_count")
+  openAccess      Boolean   @default(false) @map("open_access")
+  landingPageUrl  String?   @map("landing_page_url") @db.Text
+  isCurated       Boolean   @default(false) @map("is_curated")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  externalIds       PaperExternalId[]
+  paperAuthors      PaperAuthor[]
+  paperTopics       PaperTopic[]
+  outgoingRelations PaperRelation[]    @relation("SourcePaper")
+  incomingRelations PaperRelation[]    @relation("TargetPaper")
+  files             PaperFile[]
+  chunks            PaperChunk[]
+  analysisRuns      AnalysisRun[]      @relation("SinglePaperRun")
+  comparisonRuns    AnalysisRunPaper[]
+  evidenceCitations EvidenceCitation[]
+  analysisQuestions AnalysisQuestion[]
+  deepDives         DeepDive[]
+  collectionItems   CollectionItem[]
+  notes             Note[]
+  bookmarks         Bookmark[]
+  readingHistory    ReadingHistory[]
+
+  @@index([publicationYear])
+  @@index([citationCount])
+  @@index([openAccess])
+  @@map("papers")
+}
+
+model PaperExternalId {
+  id           String        @id @default(uuid()) @db.Uuid
+  paperId      String        @map("paper_id") @db.Uuid
+  provider     PaperProvider
+  externalId   String        @map("external_id") @db.VarChar(255)
+  sourceUrl    String?       @map("source_url") @db.Text
+  lastSyncedAt DateTime      @default(now()) @map("last_synced_at") @db.Timestamptz
+
+  paper Paper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, externalId])
+  @@index([paperId])
+  @@map("paper_external_ids")
+}
+
+model Author {
+  id             String  @id @default(uuid()) @db.Uuid
+  name           String  @db.VarChar(255)
+  normalizedName String  @map("normalized_name") @db.VarChar(255)
+  orcid          String? @unique @db.VarChar(64)
+  affiliation    String? @db.VarChar(255)
+
+  paperAuthors PaperAuthor[]
+
+  @@index([normalizedName])
+  @@map("authors")
+}
+
+model PaperAuthor {
+  paperId         String  @map("paper_id") @db.Uuid
+  authorId        String  @map("author_id") @db.Uuid
+  authorOrder     Int     @map("author_order")
+  isCorresponding Boolean @default(false) @map("is_corresponding")
+
+  paper  Paper  @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  author Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@id([paperId, authorId])
+  @@index([authorId])
+  @@map("paper_authors")
+}
+
+model Topic {
+  id            String   @id @default(uuid()) @db.Uuid
+  nameId        String   @map("name_id") @db.VarChar(150)
+  nameEn        String   @map("name_en") @db.VarChar(150)
+  slug          String   @unique @db.VarChar(150)
+  descriptionId String?  @map("description_id") @db.Text
+  descriptionEn String?  @map("description_en") @db.Text
+  parentId      String?  @map("parent_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  parent      Topic?       @relation("TopicHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Topic[]      @relation("TopicHierarchy")
+  paperTopics PaperTopic[]
+
+  @@index([parentId])
+  @@map("topics")
+}
+
+model PaperTopic {
+  paperId    String @map("paper_id") @db.Uuid
+  topicId    String @map("topic_id") @db.Uuid
+  confidence Float  @default(1.0)
+  source     String @db.VarChar(64)
+
+  paper Paper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([paperId, topicId])
+  @@index([topicId])
+  @@map("paper_topics")
+}
+
+// ==========================================
+// 3. RESEARCH RELATIONSHIPS & PAPER FILES
+// ==========================================
+
+model PaperRelation {
+  id             String            @id @default(uuid()) @db.Uuid
+  sourcePaperId  String            @map("source_paper_id") @db.Uuid
+  targetPaperId  String            @map("target_paper_id") @db.Uuid
+  relationType   PaperRelationType @map("relation_type")
+  evidenceSource String            @map("evidence_source") @db.VarChar(150)
+  confidence     Float             @default(1.0)
+  verifiedById   String?           @map("verified_by_id") @db.Uuid
+  verifiedAt     DateTime?         @map("verified_at") @db.Timestamptz
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
+
+  sourcePaper Paper @relation("SourcePaper", fields: [sourcePaperId], references: [id], onDelete: Cascade)
+  targetPaper Paper @relation("TargetPaper", fields: [targetPaperId], references: [id], onDelete: Cascade)
+  verifiedBy  User? @relation("VerifiedRelations", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@unique([sourcePaperId, targetPaperId, relationType])
+  @@index([targetPaperId, relationType])
+  @@map("paper_relations")
+}
+
+model PaperFile {
+  id               String         @id @default(uuid()) @db.Uuid
+  paperId          String         @map("paper_id") @db.Uuid
+  storageKey       String         @unique @map("storage_key") @db.VarChar(512)
+  originalFilename String         @map("original_filename") @db.VarChar(255)
+  mimeType         String         @map("mime_type") @db.VarChar(100)
+  fileSize         Int            @map("file_size")
+  checksumSha256   String         @map("checksum_sha256") @db.Char(64)
+  accessType       FileAccessType @map("access_type")
+  license          String?        @db.VarChar(120)
+  scanStatus       FileScanStatus @default(PENDING) @map("scan_status")
+  uploadedBy       String?        @map("uploaded_by") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  paper    Paper        @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  uploader User?        @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
+  chunks   PaperChunk[]
+
+  @@unique([id, paperId])
+  @@index([paperId])
+  @@index([uploadedBy])
+  @@map("paper_files")
+}
+
+// ==========================================
+// 4. AI ANALYSIS & EVIDENCE (RAG)
+// ==========================================
+
+model AnalysisRun {
+  id            String         @id @default(uuid()) @db.Uuid
+  paperId       String?        @map("paper_id") @db.Uuid
+  userId        String?        @map("user_id") @db.Uuid
+  analysisType  AnalysisType   @map("analysis_type")
+  status        AnalysisStatus @default(QUEUED)
+  modelProvider String         @map("model_provider") @db.VarChar(64)
+  modelName     String         @map("model_name") @db.VarChar(128)
+  promptVersion String         @map("prompt_version") @db.VarChar(32)
+  language      LanguageCode
+  tokenUsage    Json?          @map("token_usage")
+  errorMessage  String?        @map("error_message") @db.Text
+  startedAt     DateTime?      @map("started_at") @db.Timestamptz
+  completedAt   DateTime?      @map("completed_at") @db.Timestamptz
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  paper           Paper?             @relation("SinglePaperRun", fields: [paperId], references: [id], onDelete: Cascade)
+  user            User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  comparisonItems AnalysisRunPaper[]
+  sections        AnalysisSection[]
+  questions       AnalysisQuestion[]
+  derivedDives    DeepDive[]
+
+  @@index([userId, createdAt])
+  @@index([paperId, createdAt])
+  @@index([status])
+  @@map("analysis_runs")
+}
+
+model AnalysisRunPaper {
+  id            String @id @default(uuid()) @db.Uuid
+  analysisRunId String @map("analysis_run_id") @db.Uuid
+  paperId       String @map("paper_id") @db.Uuid
+  orderIndex    Int    @map("order_index")
+  label         String @db.VarChar(32)
+
+  analysisRun AnalysisRun @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  paper       Paper       @relation(fields: [paperId], references: [id], onDelete: Restrict)
+
+  @@unique([analysisRunId, paperId])
+  @@unique([analysisRunId, orderIndex])
+  @@index([paperId])
+  @@map("analysis_run_papers")
+}
+
+model AnalysisSection {
+  id              String              @id @default(uuid()) @db.Uuid
+  analysisRunId   String              @map("analysis_run_id") @db.Uuid
+  sectionType     AnalysisSectionType @map("section_type")
+  simpleContent   String              @map("simple_content") @db.Text
+  detailedContent String              @map("detailed_content") @db.Text
+  academicContent String              @map("academic_content") @db.Text
+  metadata        Json?
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  analysisRun       AnalysisRun        @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  evidenceCitations EvidenceCitation[]
+  deepDiveSections  DeepDiveSection[]
+
+  @@unique([analysisRunId, sectionType])
+  @@map("analysis_sections")
+}
+
+model PaperChunk {
+  id             String                       @id @default(uuid()) @db.Uuid
+  paperId        String                       @map("paper_id") @db.Uuid
+  paperFileId    String                       @map("paper_file_id") @db.Uuid
+  section        String?                      @db.VarChar(120)
+  content        String                       @db.Text
+  pageNumber     Int?                         @map("page_number")
+  chunkIndex     Int                          @map("chunk_index")
+  embedding      Unsupported("vector(1536)")?
+  embeddingModel String?                      @map("embedding_model") @db.VarChar(128)
+  metadata       Json?
+
+  paper             Paper              @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  paperFile         PaperFile          @relation(fields: [paperFileId, paperId], references: [id, paperId], onDelete: Cascade)
+  evidenceCitations EvidenceCitation[]
+
+  @@unique([paperFileId, chunkIndex])
+  @@index([paperId, embeddingModel])
+  @@map("paper_chunks")
+}
+
+model EvidenceCitation {
+  id                 String             @id @default(uuid()) @db.Uuid
+  analysisSectionId  String             @map("analysis_section_id") @db.Uuid
+  paperId            String             @map("paper_id") @db.Uuid
+  paperChunkId       String?            @map("paper_chunk_id") @db.Uuid
+  pageNumber         Int?               @map("page_number")
+  quote              String             @db.Text
+  claim              String             @db.Text
+  verificationStatus VerificationStatus @default(PENDING) @map("verification_status")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  analysisSection AnalysisSection @relation(fields: [analysisSectionId], references: [id], onDelete: Cascade)
+  paper           Paper           @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  paperChunk      PaperChunk?     @relation(fields: [paperChunkId], references: [id], onDelete: SetNull)
+
+  @@index([analysisSectionId])
+  @@index([paperId])
+  @@index([verificationStatus])
+  @@map("evidence_citations")
+}
+
+model AnalysisQuestion {
+  id                   String   @id @default(uuid()) @db.Uuid
+  analysisRunId        String   @map("analysis_run_id") @db.Uuid
+  paperId              String   @map("paper_id") @db.Uuid
+  userId               String   @map("user_id") @db.Uuid
+  question             String   @db.Text
+  answer               String   @db.Text
+  citations            Json
+  insufficientEvidence Boolean  @default(false) @map("insufficient_evidence")
+  modelProvider        String   @map("model_provider") @db.VarChar(64)
+  modelName            String   @map("model_name") @db.VarChar(128)
+  promptVersion        String   @map("prompt_version") @db.VarChar(32)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  analysisRun AnalysisRun @relation(fields: [analysisRunId], references: [id], onDelete: Cascade)
+  paper       Paper       @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([analysisRunId, createdAt])
+  @@index([userId, createdAt])
+  @@map("analysis_questions")
+}
+
+// ==========================================
+// 5. EDITORIAL PUBLISHING & AUDIT
+// ==========================================
+
+model DeepDive {
+  id                  String        @id @default(uuid()) @db.Uuid
+  paperId             String        @map("paper_id") @db.Uuid
+  slug                String        @unique @db.VarChar(200)
+  defaultLanguage     LanguageCode  @default(id) @map("default_language")
+  status              ContentStatus @default(DRAFT)
+  coverImage          String?       @map("cover_image") @db.Text
+  isFeatured          Boolean       @default(false) @map("is_featured")
+  authorId            String        @map("author_id") @db.Uuid
+  reviewerId          String?       @map("reviewer_id") @db.Uuid
+  sourceAnalysisRunId String?       @map("source_analysis_run_id") @db.Uuid
+  publishedAt         DateTime?     @map("published_at") @db.Timestamptz
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  paper             Paper                 @relation(fields: [paperId], references: [id], onDelete: Restrict)
+  author            User                  @relation("DeepDiveAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  reviewer          User?                 @relation("DeepDiveReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  sourceAnalysisRun AnalysisRun?          @relation(fields: [sourceAnalysisRunId], references: [id], onDelete: SetNull)
+  translations      DeepDiveTranslation[]
+  reviews           EditorialReview[]
+  notes             Note[]
+  bookmarks         Bookmark[]
+  readingHistory    ReadingHistory[]
+
+  @@index([status, publishedAt])
+  @@index([paperId])
+  @@index([isFeatured, status])
+  @@map("deep_dives")
+}
+
+model DeepDiveTranslation {
+  id             String       @id @default(uuid()) @db.Uuid
+  deepDiveId     String       @map("deep_dive_id") @db.Uuid
+  language       LanguageCode
+  title          String       @db.VarChar(300)
+  subtitle       String?      @db.VarChar(500)
+  summary        String?      @db.Text
+  readingTime    Int?         @map("reading_time")
+  seoTitle       String?      @map("seo_title") @db.VarChar(160)
+  seoDescription String?      @map("seo_description") @db.VarChar(320)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  deepDive DeepDive          @relation(fields: [deepDiveId], references: [id], onDelete: Cascade)
+  sections DeepDiveSection[]
+
+  @@unique([deepDiveId, language])
+  @@map("deep_dive_translations")
+}
+
+model DeepDiveSection {
+  id                String              @id @default(uuid()) @db.Uuid
+  translationId     String              @map("translation_id") @db.Uuid
+  sectionType       DeepDiveSectionType @map("section_type")
+  orderIndex        Int                 @map("order_index")
+  title             String?             @db.VarChar(255)
+  simpleContent     Json                @map("simple_content")
+  detailedContent   Json                @map("detailed_content")
+  academicContent   Json                @map("academic_content")
+  analysisSectionId String?             @map("analysis_section_id") @db.Uuid
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  translation     DeepDiveTranslation @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  analysisSection AnalysisSection?    @relation(fields: [analysisSectionId], references: [id], onDelete: SetNull)
+
+  @@index([translationId, orderIndex])
+  @@map("deep_dive_sections")
+}
+
+model EditorialReview {
+  id         String        @id @default(uuid()) @db.Uuid
+  deepDiveId String        @map("deep_dive_id") @db.Uuid
+  reviewerId String        @map("reviewer_id") @db.Uuid
+  fromStatus ContentStatus @map("from_status")
+  toStatus   ContentStatus @map("to_status")
+  comments   String        @db.Text
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  deepDive DeepDive @relation(fields: [deepDiveId], references: [id], onDelete: Cascade)
+  reviewer User     @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([deepDiveId, createdAt])
+  @@map("editorial_reviews")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String   @db.VarChar(120)
+  entityType  String   @map("entity_type") @db.VarChar(80)
+  entityId    String   @map("entity_id") @db.VarChar(120)
+  beforeState Json?    @map("before_state")
+  afterState  Json?    @map("after_state")
+  requestId   String?  @map("request_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actorUser User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("audit_logs")
+}
+
+// ==========================================
+// 6. USER WORKSPACE
+// ==========================================
+
+model Collection {
+  id          String               @id @default(uuid()) @db.Uuid
+  userId      String               @map("user_id") @db.Uuid
+  name        String               @db.VarChar(150)
+  description String?              @db.Text
+  visibility  CollectionVisibility @default(PRIVATE)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CollectionItem[]
+
+  @@index([userId])
+  @@map("collections")
+}
+
+model CollectionItem {
+  id           String   @id @default(uuid()) @db.Uuid
+  collectionId String   @map("collection_id") @db.Uuid
+  paperId      String   @map("paper_id") @db.Uuid
+  addedAt      DateTime @default(now()) @map("added_at") @db.Timestamptz
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  paper      Paper      @relation(fields: [paperId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, paperId])
+  @@map("collection_items")
+}
+
+model Note {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  paperId    String?  @map("paper_id") @db.Uuid
+  deepDiveId String?  @map("deep_dive_id") @db.Uuid
+  content    String   @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paper    Paper?    @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  deepDive DeepDive? @relation(fields: [deepDiveId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, paperId])
+  @@index([userId, deepDiveId])
+  @@map("notes")
+}
+
+model Bookmark {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  paperId    String?  @map("paper_id") @db.Uuid
+  deepDiveId String?  @map("deep_dive_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paper    Paper?    @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  deepDive DeepDive? @relation(fields: [deepDiveId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("bookmarks")
+}
+
+model ReadingHistory {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  paperId    String?  @map("paper_id") @db.Uuid
+  deepDiveId String?  @map("deep_dive_id") @db.Uuid
+  lastReadAt DateTime @default(now()) @map("last_read_at") @db.Timestamptz
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paper    Paper?    @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  deepDive DeepDive? @relation(fields: [deepDiveId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lastReadAt])
+  @@map("reading_history")
+}
