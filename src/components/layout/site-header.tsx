@@ -104,11 +104,11 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
     user?.roles?.includes("ADMIN") || user?.roles?.includes("EDITOR"),
   );
 
-  const secondaryItems = [
+  const secondaryItems: Array<{ label: string; href?: string }> = [
     { label: tNav("researchLab") },
-    { label: tNav("myResearch") },
-    { label: tNav("collections") },
-    { label: tNav("bookmarks") },
+    { label: tNav("myResearch"), href: "/my-research" },
+    { label: tNav("collections"), href: "/collections" },
+    { label: tNav("bookmarks"), href: "/bookmarks" },
     ...(hasEditorialAccess ? [{ label: tNav("adminStudio") }] : []),
   ];
 
@@ -234,16 +234,22 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
                   ) : null}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {secondaryItems.map((item) => (
-                  <DropdownMenuItem
-                    key={item.label}
-                    disabled
-                    className="flex items-center justify-between gap-2"
-                  >
-                    <span>{item.label}</span>
-                    <Badge variant="outline">{tNav("comingSoon")}</Badge>
-                  </DropdownMenuItem>
-                ))}
+                {secondaryItems.map((item) =>
+                  item.href ? (
+                    <DropdownMenuItem key={item.label} asChild>
+                      <Link href={item.href}>{item.label}</Link>
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem
+                      key={item.label}
+                      disabled
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <span>{item.label}</span>
+                      <Badge variant="outline">{tNav("comingSoon")}</Badge>
+                    </DropdownMenuItem>
+                  ),
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   disabled={isSigningOut}
@@ -366,16 +372,32 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
                     aria-label={tNav("secondaryNavLabel")}
                     className="flex flex-col gap-1"
                   >
-                    {secondaryItems.map((item) => (
-                      <div
-                        key={item.label}
-                        aria-disabled="true"
-                        className="inline-flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium text-muted-foreground opacity-80"
-                      >
-                        <span>{item.label}</span>
-                        <Badge variant="outline">{tNav("comingSoon")}</Badge>
-                      </div>
-                    ))}
+                    {secondaryItems.map((item) =>
+                      item.href ? (
+                        <Link
+                          key={item.label}
+                          href={item.href}
+                          onClick={() => setDrawerOpen(false)}
+                          className={cn(
+                            "inline-flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium",
+                            pathname.startsWith(item.href)
+                              ? "bg-primary-soft text-primary"
+                              : "text-foreground hover:bg-muted",
+                          )}
+                        >
+                          <span>{item.label}</span>
+                        </Link>
+                      ) : (
+                        <div
+                          key={item.label}
+                          aria-disabled="true"
+                          className="inline-flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium text-muted-foreground opacity-80"
+                        >
+                          <span>{item.label}</span>
+                          <Badge variant="outline">{tNav("comingSoon")}</Badge>
+                        </div>
+                      ),
+                    )}
                   </nav>
                 </div>
 

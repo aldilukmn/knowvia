@@ -74,12 +74,34 @@ export function SiteFooter({ user = null }: SiteFooterProps) {
               {tFooter("accountHeading")}
             </p>
             {user ? (
-              <p className="text-body-sm text-foreground">
-                <span className="text-muted-foreground">
-                  {tNav("signedInAs")}{" "}
-                </span>
-                <span className="font-medium">{user.name ?? user.email}</span>
-              </p>
+              <div className="space-y-2">
+                <p className="text-body-sm text-foreground">
+                  <span className="text-muted-foreground">
+                    {tNav("signedInAs")}{" "}
+                  </span>
+                  <span className="font-medium">{user.name ?? user.email}</span>
+                </p>
+                <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-caption">
+                  <Link
+                    href="/my-research"
+                    className="font-medium text-primary hover:text-primary-hover hover:underline"
+                  >
+                    {tNav("myResearch")}
+                  </Link>
+                  <Link
+                    href="/collections"
+                    className="font-medium text-primary hover:text-primary-hover hover:underline"
+                  >
+                    {tNav("collections")}
+                  </Link>
+                  <Link
+                    href="/bookmarks"
+                    className="font-medium text-primary hover:text-primary-hover hover:underline"
+                  >
+                    {tNav("bookmarks")}
+                  </Link>
+                </div>
+              </div>
             ) : (
               <div className="flex flex-wrap gap-3 text-body-sm">
                 <Link
