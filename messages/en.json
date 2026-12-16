@@ -398,5 +398,114 @@
     "title": "Page Not Found",
     "description": "The requested page does not exist or may have been moved.",
     "backToExplore": "Back to Explore"
+  },
+  "paperWorkspace": {
+    "heading": "PDF Document, Extraction & Research Chunks",
+    "subtitle": "Acquire permitted Open Access PDFs, upload your private study copy, monitor extraction and OCR status, and inspect source-grounded text chunks.",
+    "signInPrompt": "Sign in to request Open Access PDF acquisition, upload a private PDF with rights attestation, or trigger extraction retries.",
+    "signInAction": "Sign In",
+    "externalSourceCta": "Open Original External Source",
+    "acquireOaButton": "Acquire Open Access PDF",
+    "acquiringOa": "Queueing...",
+    "refreshFiles": "Refresh",
+    "tabs": {
+      "reader": "Integrated PDF Reader",
+      "chunks": "Extracted Chunks ({count})"
+    },
+    "accessTypes": {
+      "OPEN_ACCESS": "Open Access",
+      "PUBLIC_DOMAIN": "Public Domain",
+      "USER_UPLOAD": "Your Private Upload",
+      "RESTRICTED_REFERENCE": "Restricted Reference"
+    },
+    "scanStatuses": {
+      "PENDING": "Security Scanning",
+      "CLEAN": "Verified Clean",
+      "REJECTED": "Rejected by Scanner"
+    },
+    "extractionStatuses": {
+      "PENDING": "Pending Extraction",
+      "PROCESSING": "Extracting / OCR...",
+      "COMPLETED": "Extraction Complete",
+      "PARTIAL": "Partial Extraction",
+      "FAILED": "Extraction Failed"
+    },
+    "chunkStatuses": {
+      "PENDING": "Pending Chunking",
+      "PROCESSING": "Building Chunks...",
+      "COMPLETED": "Chunks Ready",
+      "FAILED": "Chunking Failed"
+    },
+    "upload": {
+      "title": "Upload Private Study PDF",
+      "description": "Uploaded files remain strictly private to your account (max 25 MiB PDF) and pass security scanning before opening.",
+      "fileLabel": "Select PDF file",
+      "rightsLabel": "I confirm that I hold lawful rights to store and analyze this PDF copy under applicable copyright and license terms.",
+      "submit": "Upload PDF",
+      "uploading": "Uploading...",
+      "fileRequired": "Please select a PDF file first.",
+      "fileTooLarge": "Selected file exceeds the 25 MiB limit.",
+      "rightsRequired": "You must attest lawful rights before uploading a PDF."
+    },
+    "files": {
+      "loading": "Loading document files...",
+      "empty": "No stored PDF files are attached to this paper yet. Acquire an Open Access copy, upload your study PDF, or visit the original external source.",
+      "loadError": "Unable to load paper document files.",
+      "openReader": "Open in PDF Reader",
+      "activeReader": "Currently Open",
+      "scanPendingHint": "Waiting for security scan completion before file access is enabled.",
+      "scanRejectedHint": "File failed security validation and cannot be opened.",
+      "extractRun": "Extract / OCR",
+      "extractRetryFailed": "Retry Failed Pages",
+      "chunkRun": "Run Chunking",
+      "deleteFile": "Delete File",
+      "deletingFile": "Deleting...",
+      "extractionMetrics": "{pages} pages · {textLayer} text · {ocr} OCR · {chars} chars",
+      "chunkMetrics": "{count} chunks ({chars} chars)"
+    },
+    "feedback": {
+      "acquireQueued": "Open Access PDF acquisition has been queued.",
+      "acquireReady": "An Open Access PDF copy is already ready in the library.",
+      "uploadQueued": "PDF uploaded and queued for security scanning.",
+      "extractQueued": "Extraction / OCR processing has been queued.",
+      "chunkQueued": "Academic chunking has been queued.",
+      "deletedSuccess": "File deleted."
+    },
+    "reader": {
+      "selectPrompt": "Select a Verified Clean PDF above to view it inside the integrated reader.",
+      "loadingDocument": "Loading PDF from secure private storage...",
+      "refreshingUrl": "Refreshing short-lived signed access...",
+      "pageOf": "Page {page} of {total}",
+      "previousPage": "Previous Page",
+      "nextPage": "Next Page",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "downloadPdf": "Download PDF",
+      "openExternalFallback": "Open Original External Source",
+      "retryLoad": "Retry Loading PDF",
+      "unavailableError": "Unable to render PDF inside the integrated viewer.",
+      "scanPendingDenied": "This document has not passed security scanning yet.",
+      "unauthorizedError": "You are not authorized to access this private document."
+    },
+    "chunks": {
+      "filterSectionLabel": "Filter section",
+      "filterSectionPlaceholder": "e.g. Methods or Results",
+      "filterPageLabel": "Page",
+      "filterPagePlaceholder": "All",
+      "applyFilter": "Apply",
+      "resetFilter": "Reset",
+      "loading": "Loading extracted text chunks...",
+      "empty": "No extracted chunks are available for this paper yet.",
+      "error": "Unable to load paper chunks.",
+      "unauthorized": "Chunks belonging to private uploads are accessible only to their owner.",
+      "chunkLabel": "Chunk #{index}",
+      "pageLabel": "p. {page}",
+      "pageRangeLabel": "pp. {start}–{end}",
+      "partialCoverage": "Partial extraction coverage",
+      "openPageInReader": "Open p. {page} in Reader",
+      "previousPage": "Previous",
+      "nextPage": "Next",
+      "pageIndicator": "Page {page} · {total} total chunks"
+    }
   }
 }

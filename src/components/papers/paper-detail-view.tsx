@@ -12,16 +12,19 @@ import { Separator } from "@/components/ui/separator";
 import { Link } from "@/i18n/navigation";
 import type { PublicPaperDetail } from "@/lib/research/papers/paper-read.service";
 import { formatCitationSummary } from "./paper-formatting";
+import { PaperDocumentWorkspace } from "./paper-document-workspace";
 import { PaperAccessStatusPill } from "./paper-result-card";
 
 interface PaperDetailViewProps {
   paper: PublicPaperDetail;
   locale: "id" | "en";
+  isSignedIn?: boolean;
 }
 
 export async function PaperDetailView({
   paper,
   locale,
+  isSignedIn = false,
 }: PaperDetailViewProps) {
   const [t, tNav, tBreadcrumbs] = await Promise.all([
     getTranslations({ locale, namespace: "papers" }),
@@ -362,7 +365,7 @@ export async function PaperDetailView({
                         <a
                           href={src.sourceUrl}
                           target="_blank"
-                          rel="noopener noreferrer"
+                          rel="noopener noreferrer nofollow"
                           className="inline-flex items-center gap-1 text-primary hover:underline"
                         >
                           <span>{t("actions.viewExternalRecord")}</span>
@@ -376,6 +379,14 @@ export async function PaperDetailView({
             ) : null}
           </aside>
         </div>
+
+        <PaperDocumentWorkspace
+          paperId={paper.id}
+          isSignedIn={isSignedIn}
+          externalFallbackUrl={
+            paper.landingPageUrl ?? paper.externalSources[0]?.sourceUrl ?? null
+          }
+        />
       </article>
     </div>
   );

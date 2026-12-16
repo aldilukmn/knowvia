@@ -19,6 +19,7 @@ const eslintConfig = [
       "coverage/**",
       "playwright-report/**",
       "test-results/**",
+      "public/pdf/**",
     ],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),

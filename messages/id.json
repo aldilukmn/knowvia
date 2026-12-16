@@ -398,5 +398,114 @@
     "title": "Halaman Tidak Ditemukan",
     "description": "Halaman yang Anda cari tidak tersedia atau telah dipindahkan.",
     "backToExplore": "Kembali ke Eksplorasi"
+  },
+  "paperWorkspace": {
+    "heading": "Dokumen PDF, Ekstraksi & Segmen Penelitian",
+    "subtitle": "Kelola akses PDF Open Access yang sah, unggah salinan riset pribadi Anda secara privat, pantau proses ekstraksi/OCR, dan telusuri segmen teks terindeks.",
+    "signInPrompt": "Masuk untuk memperoleh PDF Open Access otomatis, mengunggah PDF pribadi berizin, atau menjalankan ekstraksi ulang.",
+    "signInAction": "Masuk ke Akun",
+    "externalSourceCta": "Buka Sumber Asli Eksternal",
+    "acquireOaButton": "Ambil PDF Open Access",
+    "acquiringOa": "Mengantrekan...",
+    "refreshFiles": "Muat Ulang",
+    "tabs": {
+      "reader": "Pembaca PDF Terpadu",
+      "chunks": "Segmen Teks ({count})"
+    },
+    "accessTypes": {
+      "OPEN_ACCESS": "Open Access",
+      "PUBLIC_DOMAIN": "Domain Publik",
+      "USER_UPLOAD": "Unggahan Privat Anda",
+      "RESTRICTED_REFERENCE": "Referensi Terbatas"
+    },
+    "scanStatuses": {
+      "PENDING": "Memindai Keamanan",
+      "CLEAN": "Terverifikasi Aman",
+      "REJECTED": "Ditolak Keamanan"
+    },
+    "extractionStatuses": {
+      "PENDING": "Menunggu Ekstraksi",
+      "PROCESSING": "Mengekstrak / OCR...",
+      "COMPLETED": "Ekstraksi Selesai",
+      "PARTIAL": "Ekstraksi Sebagian",
+      "FAILED": "Ekstraksi Gagal"
+    },
+    "chunkStatuses": {
+      "PENDING": "Menunggu Segmentasi",
+      "PROCESSING": "Menyusun Segmen...",
+      "COMPLETED": "Segmen Siap",
+      "FAILED": "Segmentasi Gagal"
+    },
+    "upload": {
+      "title": "Unggah PDF Pribadi (Privat)",
+      "description": "Berkas unggahan hanya terlihat oleh Anda (maks. 25 MiB, format PDF) dan dipindai otomatis sebelum dapat dibaca.",
+      "fileLabel": "Pilih berkas PDF",
+      "rightsLabel": "Saya menyatakan memiliki hak akses dan penggunaan yang sah atas dokumen PDF ini sesuai ketentuan lisensi dan hak cipta.",
+      "submit": "Unggah PDF",
+      "uploading": "Mengunggah...",
+      "fileRequired": "Silakan pilih berkas PDF terlebih dahulu.",
+      "fileTooLarge": "Ukuran berkas melebihi batas maksimal 25 MiB.",
+      "rightsRequired": "Anda wajib menyetujui pernyataan hak penggunaan sebelum mengunggah."
+    },
+    "files": {
+      "loading": "Memuat status dokumen...",
+      "empty": "Belum ada dokumen PDF tersimpan untuk paper ini. Ambil PDF Open Access, unggah berkas Anda, atau buka tautan sumber eksternal.",
+      "loadError": "Gagal memuat daftar berkas dokumen.",
+      "openReader": "Buka di Pembaca PDF",
+      "activeReader": "Sedang Dibuka",
+      "scanPendingHint": "Menunggu pemindaian keamanan selesai sebelum berkas dapat dibuka.",
+      "scanRejectedHint": "Berkas ditolak oleh pemindai keamanan dan tidak dapat diakses.",
+      "extractRun": "Ekstrak / OCR",
+      "extractRetryFailed": "Ulangi Halaman Gagal",
+      "chunkRun": "Susun Segmen",
+      "deleteFile": "Hapus Berkas",
+      "deletingFile": "Menghapus...",
+      "extractionMetrics": "{pages} halaman · {textLayer} teks · {ocr} OCR · {chars} karakter",
+      "chunkMetrics": "{count} segmen ({chars} karakter)"
+    },
+    "feedback": {
+      "acquireQueued": "Pengambilan PDF Open Access telah dimasukkan ke antrean pemrosesan.",
+      "acquireReady": "PDF Open Access sudah tersedia di perpustakaan.",
+      "uploadQueued": "PDF berhasil diunggah dan sedang dipindai keamanannya.",
+      "extractQueued": "Tugas ekstraksi/OCR telah dijadwalkan.",
+      "chunkQueued": "Tugas segmentasi akademik telah dijadwalkan.",
+      "deletedSuccess": "Berkas berhasil dihapus."
+    },
+    "reader": {
+      "selectPrompt": "Pilih dokumen berstatus Terverifikasi Aman di atas untuk membukanya di Pembaca PDF Terpadu.",
+      "loadingDocument": "Memuat dokumen PDF dari penyimpanan aman...",
+      "refreshingUrl": "Memperbarui akses URL bertanda tangan...",
+      "pageOf": "Halaman {page} dari {total}",
+      "previousPage": "Halaman Sebelumnya",
+      "nextPage": "Halaman Berikutnya",
+      "zoomOut": "Perkecil",
+      "zoomIn": "Perbesar",
+      "downloadPdf": "Unduh PDF",
+      "openExternalFallback": "Buka Sumber Asli Eksternal",
+      "retryLoad": "Muat Ulang PDF",
+      "unavailableError": "Gagal merender berkas PDF di pembaca lokal.",
+      "scanPendingDenied": "Berkas masih menunggu verifikasi keamanan dan belum dapat dibuka.",
+      "unauthorizedError": "Anda tidak memiliki izin untuk mengakses berkas PDF privat ini."
+    },
+    "chunks": {
+      "filterSectionLabel": "Filter bagian",
+      "filterSectionPlaceholder": "cth. Methods atau Results",
+      "filterPageLabel": "Halaman",
+      "filterPagePlaceholder": "Semua",
+      "applyFilter": "Filter",
+      "resetFilter": "Atur ulang",
+      "loading": "Memuat segmen teks paper...",
+      "empty": "Belum ada segmen teks yang tersedia untuk paper ini.",
+      "error": "Gagal memuat segmen teks paper.",
+      "unauthorized": "Segmen untuk berkas privat hanya dapat diakses oleh pemiliknya.",
+      "chunkLabel": "Segmen #{index}",
+      "pageLabel": "Hal. {page}",
+      "pageRangeLabel": "Hal. {start}–{end}",
+      "partialCoverage": "Ekstraksi parsial",
+      "openPageInReader": "Buka Hal. {page} di Pembaca",
+      "previousPage": "Sebelumnya",
+      "nextPage": "Berikutnya",
+      "pageIndicator": "Halaman {page} · Total {total} segmen"
+    }
   }
 }

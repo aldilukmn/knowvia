@@ -100,7 +100,11 @@ export default async function PaperDetailPage({
     <PublicShell user={sessionUser}>
       <JsonLdScript data={jsonLd} />
       <PageContainer size="wide" className="py-8 md:py-10">
-        <PaperDetailView paper={paper} locale={typedLocale} />
+        <PaperDetailView
+          paper={paper}
+          locale={typedLocale}
+          isSignedIn={Boolean(sessionUser)}
+        />
       </PageContainer>
     </PublicShell>
   );
