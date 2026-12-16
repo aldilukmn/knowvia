@@ -139,3 +139,37 @@ export async function enforcePublicMutationRateLimit(
     );
   }
 }
+
+/**
+ * Enforces `failMode: "open"` per-user+IP rate limiting for non-blocking
+ * reading history tracking so Redis degradation never breaks reading UX.
+ */
+export async function enforceReadingHistoryRateLimit(
+  req: NextRequest,
+  userId: string,
+  limitPerMinute: number = 120,
+): Promise<void> {
+  const clientIp = resolveRequestClientIp(req);
+  const result = await rateLimiter.consume({
+    key: `workspace:reading-history:user:${userId}:ip:${clientIp}`,
+    limit: limitPerMinute,
+    windowMs: 60_000,
+    failMode: "open",
+  });
+
+  if (!result.allowed) {
+    throw new AppError(
+      "RATE_LIMITED",
+      "Too many requests. Please try again shortly.",
+      {
+        statusCode: 429,
+        details: [
+          {
+            retryAfterSeconds: result.retryAfterSeconds,
+            limit: result.limit,
+          },
+        ],
+      },
+    );
+  }
+}

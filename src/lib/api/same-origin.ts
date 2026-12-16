@@ -43,15 +43,43 @@ export function resolveConfiguredAppOrigin(overrideAppUrl?: string): string {
   return origin;
 }
 
+export type MutationHttpMethod = "POST" | "PATCH" | "DELETE" | "PUT";
+
+export interface SameOriginMutationOptions {
+  expectedAppUrl?: string;
+  allowedMethods?: readonly MutationHttpMethod[];
+}
+
+const DEFAULT_ALLOWED_MUTATION_METHODS: readonly MutationHttpMethod[] = [
+  "POST",
+  "PATCH",
+  "DELETE",
+];
+
 /**
- * Fail-closed same-origin verification for browser-triggered POST actions.
+ * Fail-closed same-origin verification for browser-triggered mutation actions
+ * (`POST`, `PATCH`, `DELETE`).
  * - Rejects `Origin: null`, cross-origin `Origin`, malformed `Origin`/`Referer`,
- *   and requests missing BOTH `Origin` and `Referer` with HTTP 403.
+ *   unsupported methods, and requests missing BOTH `Origin` and `Referer` with HTTP 403.
  */
-export function assertSameOriginPostRequest(
+export function assertSameOriginMutationRequest(
   req: NextRequest,
-  options?: { expectedAppUrl?: string },
+  options?: SameOriginMutationOptions,
 ): SameOriginValidationResult {
+  const allowedMethods =
+    options?.allowedMethods ?? DEFAULT_ALLOWED_MUTATION_METHODS;
+  const method = req.method.toUpperCase() as MutationHttpMethod;
+  if (!allowedMethods.includes(method)) {
+    throw new AppError(
+      "FORBIDDEN",
+      `Unsupported HTTP method ${req.method} for same-origin mutation endpoint.`,
+      {
+        statusCode: 403,
+        details: [{ reason: "UNSUPPORTED_MUTATION_METHOD" }],
+      },
+    );
+  }
+
   const expectedOrigin = resolveConfiguredAppOrigin(options?.expectedAppUrl);
   const originHeader = req.headers.get("origin");
 
@@ -100,4 +128,17 @@ export function assertSameOriginPostRequest(
       details: [{ reason: "MISSING_ORIGIN_EVIDENCE" }],
     },
   );
+}
+
+/**
+ * Backward-compatible alias preserving POST same-origin enforcement for existing callers.
+ */
+export function assertSameOriginPostRequest(
+  req: NextRequest,
+  options?: { expectedAppUrl?: string },
+): SameOriginValidationResult {
+  return assertSameOriginMutationRequest(req, {
+    expectedAppUrl: options?.expectedAppUrl,
+    allowedMethods: ["POST"],
+  });
 }

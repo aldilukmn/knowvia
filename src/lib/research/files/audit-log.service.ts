@@ -37,12 +37,22 @@ export type PaperFileAuditAction =
   | "EVIDENCE_CITATION_CREATED_FROM_CHUNK"
   | "EVIDENCE_CITATION_CHUNK_REANCHORED"
   | "EVIDENCE_CITATION_REVERIFICATION_REQUIRED"
-  | "PAPER_DELETED";
+  | "PAPER_DELETED"
+  | "WORKSPACE_COLLECTION_CREATED"
+  | "WORKSPACE_COLLECTION_DELETED"
+  | "WORKSPACE_COLLECTION_VISIBILITY_REJECTED"
+  | "WORKSPACE_READING_HISTORY_CLEARED";
 
 export interface RecordAuditLogInput {
   actorUserId: string | null;
   action: PaperFileAuditAction;
-  entityType: "PaperFile" | "Paper" | "EvidenceCitation" | "PaperChunk";
+  entityType:
+    | "PaperFile"
+    | "Paper"
+    | "EvidenceCitation"
+    | "PaperChunk"
+    | "Collection"
+    | "ReadingHistory";
   entityId: string;
   beforeState?: Record<string, unknown> | null;
   afterState?: Record<string, unknown> | null;
@@ -63,7 +73,12 @@ function sanitizeAuditValue(key: string, value: unknown): unknown {
     lowerKey.includes("cookie") ||
     lowerKey === "accessurl" ||
     lowerKey === "signedurl" ||
-    lowerKey === "ephemeraldownloadurl"
+    lowerKey === "ephemeraldownloadurl" ||
+    lowerKey === "content" ||
+    lowerKey === "notecontent" ||
+    lowerKey === "description" ||
+    lowerKey === "originalfilename" ||
+    lowerKey === "filename"
   ) {
     return "[REDACTED]";
   }
