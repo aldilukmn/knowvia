@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { ArrowLeft, Clock, Globe, Unlock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageContainer } from "@/components/layout/container";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -46,6 +47,8 @@ export function DeepDiveReader({
 }: DeepDiveReaderProps) {
   const locale = useLocale();
   const t = useTranslations("deepDive");
+  const tNav = useTranslations("nav");
+  const tBreadcrumbs = useTranslations("breadcrumbs");
   const [depth, setDepth] = useState<ReadingDepth>(initialDepth);
 
   const { deepDive, translation, sections, referencedPapers, referencedEvidence, resolvedImages } =
@@ -123,6 +126,15 @@ export function DeepDiveReader({
         <PageContainer size="wide" className="py-2.5">
           <div className="mx-auto flex max-w-[1024px] flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
+              <Breadcrumbs
+                ariaLabel={tBreadcrumbs("ariaLabel")}
+                items={[
+                  { label: tNav("explore"), href: "/" },
+                  { label: tNav("deepDives"), href: "/deep-dive" },
+                  { label: translation.title },
+                ]}
+              />
+
               <Link
                 href="/"
                 className="inline-flex min-h-9 items-center gap-1.5 text-body-sm font-medium text-primary hover:text-primary-hover hover:underline"
@@ -130,10 +142,6 @@ export function DeepDiveReader({
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 <span>{t("backToExplore")}</span>
               </Link>
-
-              <p className="hidden truncate text-caption font-medium text-muted-foreground md:block md:max-w-md">
-                {translation.title}
-              </p>
             </div>
 
             <DepthToggle value={depth} onChange={handleDepthChange} />

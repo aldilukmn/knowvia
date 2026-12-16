@@ -12,25 +12,12 @@ interface TopicChipsProps {
 export function TopicChips({
   topics,
   activeTopicSlug,
-  query = "",
 }: TopicChipsProps) {
   const locale = useLocale();
   const t = useTranslations("explore.topics");
 
   if (topics.length === 0) {
     return null;
-  }
-
-  function buildTopicHref(slug: string | null): string {
-    const params = new URLSearchParams();
-    if (slug) {
-      params.set("topic", slug);
-    }
-    if (query.trim().length > 0) {
-      params.set("q", query.trim());
-    }
-    const qs = params.toString();
-    return qs.length > 0 ? `/?${qs}` : "/";
   }
 
   return (
@@ -44,7 +31,7 @@ export function TopicChips({
         className="flex flex-wrap items-center gap-2"
       >
         <Link
-          href={buildTopicHref(null)}
+          href="/"
           aria-current={!activeTopicSlug ? "page" : undefined}
           className={cn(
             "inline-flex min-h-10 items-center rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-[var(--duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -62,7 +49,7 @@ export function TopicChips({
           return (
             <Link
               key={topic.id}
-              href={buildTopicHref(topic.slug)}
+              href={`/topics/${topic.slug}`}
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 "inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-[var(--duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",

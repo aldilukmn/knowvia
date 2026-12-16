@@ -363,5 +363,40 @@
       "system": "System"
     },
     "currentStatus": "Active theme: {theme}"
+  },
+  "breadcrumbs": {
+    "ariaLabel": "Breadcrumb navigation"
+  },
+  "topics": {
+    "eyebrow": "Research Topic",
+    "deepDiveCount": "{count} Deep Dives",
+    "paperCount": "{count} papers",
+    "noDescription": "Topic description is not available yet.",
+    "fallbackDescription": "Explore curated editorial Deep Dives and scholarly literature on {name} at Knowvia.",
+    "deepDivesHeading": "Published Deep Dives in This Topic",
+    "deepDivesSubtitle": "Editorially curated explanations across three reading depths.",
+    "emptyDeepDives": "No published Deep Dives are linked to this topic yet.",
+    "papersHeading": "Papers in Research Library",
+    "papersSubtitle": "Canonical scholarly records associated with this research topic.",
+    "emptyPapers": "No canonical papers are linked to this topic yet.",
+    "previousPage": "Previous",
+    "nextPage": "Next",
+    "pageIndicator": "Page {page}"
+  },
+  "deepDiveCatalog": {
+    "metaTitle": "Deep Dive Catalog",
+    "metaDescription": "Browse all Knowvia published editorial Deep Dives featuring layered reading depths and traceable scientific evidence.",
+    "eyebrow": "Editorial Catalog",
+    "title": "Published Deep Dives",
+    "description": "Curated research guides with three reading depths (Simple, Detailed, Academic) and verifiable source evidence.",
+    "countLabel": "{count} articles",
+    "emptyTitle": "No Deep Dives available yet",
+    "emptyDescription": "No published Deep Dive articles were found in this language.",
+    "backToExplore": "Back to Explore"
+  },
+  "notFound": {
+    "title": "Page Not Found",
+    "description": "The requested page does not exist or may have been moved.",
+    "backToExplore": "Back to Explore"
   }
 }

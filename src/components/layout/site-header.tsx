@@ -105,11 +105,11 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
   );
 
   const secondaryItems = [
-    { label: tNav("researchLab"), href: "/" },
-    { label: tNav("myResearch"), href: "/" },
-    { label: tNav("collections"), href: "/" },
-    { label: tNav("bookmarks"), href: "/" },
-    ...(hasEditorialAccess ? [{ label: tNav("adminStudio"), href: "/" }] : []),
+    { label: tNav("researchLab") },
+    { label: tNav("myResearch") },
+    { label: tNav("collections") },
+    { label: tNav("bookmarks") },
+    ...(hasEditorialAccess ? [{ label: tNav("adminStudio") }] : []),
   ];
 
   async function handleSignOut() {
@@ -151,7 +151,7 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
             </span>
           </Link>
 
-          {/* Primary navigation: 3 links on Tablet (768-1023), 4 links on Desktop (>= 1024) */}
+          {/* Primary navigation: active public routes only */}
           <nav
             aria-label={tNav("primaryNavLabel")}
             className="hidden items-center gap-0.5 md:flex min-[1200px]:gap-1"
@@ -160,7 +160,7 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
               href="/"
               className={cn(
                 navLinkClass,
-                (pathname === "/" || pathname.startsWith("/deep-dive")) &&
+                pathname === "/" &&
                   "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
               )}
             >
@@ -183,15 +183,15 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
               </span>
             </Link>
 
-            <Link href="/#featured-deep-dives" className={navLinkClass}>
-              {tNav("deepDives")}
-            </Link>
-
             <Link
-              href="/#featured-deep-dives"
-              className={cn(navLinkClass, "hidden lg:inline-flex")}
+              href="/deep-dive"
+              className={cn(
+                navLinkClass,
+                pathname.startsWith("/deep-dive") &&
+                  "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
+              )}
             >
-              {tNav("researchLab")}
+              {tNav("deepDives")}
             </Link>
           </nav>
         </div>
@@ -235,8 +235,13 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {secondaryItems.map((item) => (
-                  <DropdownMenuItem key={item.label} asChild>
-                    <Link href={item.href}>{item.label}</Link>
+                  <DropdownMenuItem
+                    key={item.label}
+                    disabled
+                    className="flex items-center justify-between gap-2"
+                  >
+                    <span>{item.label}</span>
+                    <Badge variant="outline">{tNav("comingSoon")}</Badge>
                   </DropdownMenuItem>
                 ))}
                 <DropdownMenuSeparator />
@@ -315,7 +320,12 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
                   <Link
                     href="/"
                     onClick={() => setDrawerOpen(false)}
-                    className="inline-flex min-h-11 items-center justify-between rounded-md bg-primary-soft px-3 text-sm font-medium text-primary"
+                    className={cn(
+                      "inline-flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium",
+                      pathname === "/"
+                        ? "bg-primary-soft text-primary"
+                        : "text-foreground hover:bg-muted",
+                    )}
                   >
                     <span>{tNav("explore")}</span>
                   </Link>
@@ -332,12 +342,16 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
                     <span>{tNav("library")}</span>
                   </Link>
                   <Link
-                    href="/#upcoming-modules"
+                    href="/deep-dive"
                     onClick={() => setDrawerOpen(false)}
-                    className="inline-flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium text-foreground hover:bg-muted"
+                    className={cn(
+                      "inline-flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium",
+                      pathname.startsWith("/deep-dive")
+                        ? "bg-primary-soft text-primary"
+                        : "text-foreground hover:bg-muted",
+                    )}
                   >
                     <span>{tNav("deepDives")}</span>
-                    <Badge variant="outline">{tNav("comingSoon")}</Badge>
                   </Link>
                 </nav>
 
@@ -353,15 +367,14 @@ export function SiteHeader({ user = null }: SiteHeaderProps) {
                     className="flex flex-col gap-1"
                   >
                     {secondaryItems.map((item) => (
-                      <Link
+                      <div
                         key={item.label}
-                        href={item.href}
-                        onClick={() => setDrawerOpen(false)}
-                        className="inline-flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium text-foreground hover:bg-muted"
+                        aria-disabled="true"
+                        className="inline-flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium text-muted-foreground opacity-80"
                       >
                         <span>{item.label}</span>
                         <Badge variant="outline">{tNav("comingSoon")}</Badge>
-                      </Link>
+                      </div>
                     ))}
                   </nav>
                 </div>

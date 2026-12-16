@@ -212,7 +212,6 @@ export default async function LocaleHomePage({
           )}
         </PageSection>
 
-        <div id="upcoming-modules" className="sr-only" aria-hidden="true" />
       </PageContainer>
     </PublicShell>
   );

@@ -154,6 +154,9 @@ export const serverEnvSchema = clientEnvSchema
     UNPAYWALL_EMAIL: optionalEmail,
     SEMANTIC_SCHOLAR_API_KEY: optionalNonEmptyString,
     PUBMED_API_KEY: optionalNonEmptyString,
+
+    // SEO Verification
+    GOOGLE_SITE_VERIFICATION: optionalNonEmptyString,
   })
   .refine(
     (env) => env.S3_BUCKET_UPLOADS !== env.S3_BUCKET_MEDIA,

@@ -22,6 +22,7 @@ export interface ObjectReferenceInput {
 
 export interface ReadObjectBufferInput extends ObjectReferenceInput {
   maxBytes?: number;
+  timeoutMs?: number;
 }
 
 export type StorageObjectStatus =

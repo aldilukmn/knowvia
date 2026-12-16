@@ -363,5 +363,40 @@
       "system": "Sistem"
     },
     "currentStatus": "Tema aktif: {theme}"
+  },
+  "breadcrumbs": {
+    "ariaLabel": "Navigasi remah roti"
+  },
+  "topics": {
+    "eyebrow": "Topik Penelitian",
+    "deepDiveCount": "{count} Deep Dive",
+    "paperCount": "{count} paper",
+    "noDescription": "Deskripsi topik belum tersedia.",
+    "fallbackDescription": "Jelajahi Deep Dive editorial dan literatur ilmiah terkait topik {name} di Knowvia.",
+    "deepDivesHeading": "Deep Dive Terpublikasi dalam Topik Ini",
+    "deepDivesSubtitle": "Ringkasan editorial terkurasi dengan tiga tingkat kedalaman baca.",
+    "emptyDeepDives": "Belum ada Deep Dive terpublikasi untuk topik ini.",
+    "papersHeading": "Paper di Perpustakaan Riset",
+    "papersSubtitle": "Rekor kanonis yang terhubung dengan topik penelitian ini.",
+    "emptyPapers": "Belum ada paper kanonis pada topik ini.",
+    "previousPage": "Sebelumnya",
+    "nextPage": "Berikutnya",
+    "pageIndicator": "Halaman {page}"
+  },
+  "deepDiveCatalog": {
+    "metaTitle": "Katalog Deep Dive",
+    "metaDescription": "Jelajahi seluruh artikel Deep Dive editorial Knowvia dengan tiga kedalaman baca dan bukti ilmiah terverifikasi.",
+    "eyebrow": "Katalog Editorial",
+    "title": "Deep Dive Terpublikasi",
+    "description": "Artikel riset terkurasi dengan tiga kedalaman baca (Simple, Detailed, Academic) dan rujukan bukti yang dapat ditelusuri.",
+    "countLabel": "{count} artikel",
+    "emptyTitle": "Belum ada Deep Dive tersedia",
+    "emptyDescription": "Artikel Deep Dive terpublikasi untuk bahasa ini belum ditemukan.",
+    "backToExplore": "Kembali ke Eksplorasi"
+  },
+  "notFound": {
+    "title": "Halaman Tidak Ditemukan",
+    "description": "Halaman yang Anda cari tidak tersedia atau telah dipindahkan.",
+    "backToExplore": "Kembali ke Eksplorasi"
   }
 }

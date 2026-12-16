@@ -1,5 +1,5 @@
 import { getPrismaClient } from "@/infrastructure/database/prisma";
-import { storageAdapter, validateStorageKey } from "@/infrastructure/storage/s3-storage.adapter";
+import { validateStorageKey } from "@/infrastructure/storage/s3-storage.adapter";
 import type { ObjectStorageAdapter } from "@/infrastructure/storage/storage.interface";
 import {
   calculateReadingTimeMinutes,
@@ -156,14 +156,17 @@ export function normalizeMediaStorageKey(
 }
 
 /**
- * Resolves signed download URLs for image storage keys inside Deep Dive sections
- * and optional cover images using the S3/MinIO adapter. Never leaks credentials
- * or crashes article rendering if object storage is unavailable.
+ * Resolves public non-expiring `/media/<normalizedKey>` paths for Deep Dive
+ * section image blocks and optional cover images served via `/media/[...key]`.
+ * Never resolves private `uploads` keys or short-lived presigned S3 URLs.
  */
 export async function resolveMediaImageUrls(
   sections: readonly PublicDeepDiveSection[],
   coverImage: string | null,
-  deps?: { storage?: Pick<ObjectStorageAdapter, "getSignedDownloadUrl"> },
+  deps?: {
+    storage?: Pick<ObjectStorageAdapter, "getSignedDownloadUrl">;
+    mediaBucketName?: string;
+  },
 ): Promise<Record<string, string | null>> {
   const rawKeys = new Set<string>();
 
@@ -196,32 +199,22 @@ export async function resolveMediaImageUrls(
     return {};
   }
 
-  const adapter = deps?.storage ?? storageAdapter;
   const resolved: Record<string, string | null> = {};
+  const mediaBucketName =
+    deps?.mediaBucketName ??
+    (process.env.S3_BUCKET_MEDIA?.trim() || "knowvia-media");
 
-  await Promise.all(
-    Array.from(rawKeys).map(async (rawKey) => {
-      try {
-        const normalizedKey = normalizeMediaStorageKey(rawKey);
-        const signedUrl = await adapter.getSignedDownloadUrl({
-          bucket: "media",
-          storageKey: normalizedKey,
-          expiresInSeconds: 900,
-        });
-        resolved[rawKey] = signedUrl;
-      } catch (error) {
-        logger.warn(
-          {
-            event: "deep_dive.image_sign_failed",
-            storageKey: rawKey,
-            errorName: error instanceof Error ? error.name : "UnknownError",
-          },
-          "Unable to resolve signed URL for Deep Dive media image; using fallback",
-        );
-        resolved[rawKey] = null;
-      }
-    }),
-  );
+  for (const rawKey of rawKeys) {
+    try {
+      const normalizedKey = normalizeMediaStorageKey(rawKey, mediaBucketName);
+      resolved[rawKey] = `/media/${normalizedKey
+        .split("/")
+        .map((segment) => encodeURIComponent(segment))
+        .join("/")}`;
+    } catch {
+      resolved[rawKey] = null;
+    }
+  }
 
   return resolved;
 }
@@ -420,7 +413,19 @@ export async function getPublicExploreData(
           : 1,
       isFeatured: record.isFeatured,
       publishedAt: record.publishedAt ? record.publishedAt.toISOString() : null,
-      coverImageUrl: null,
+      coverImageUrl: record.coverImage
+        ? (() => {
+            try {
+              const normalized = normalizeMediaStorageKey(record.coverImage);
+              return `/media/${normalized
+                .split("/")
+                .map((segment) => encodeURIComponent(segment))
+                .join("/")}`;
+            } catch {
+              return null;
+            }
+          })()
+        : null,
       paper: {
         id: record.paper.id,
         title: record.paper.title,

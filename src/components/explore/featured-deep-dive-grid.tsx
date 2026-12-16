@@ -79,9 +79,11 @@ export function FeaturedDeepDiveGrid({
               {item.topics.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
                   {item.topics.map((topic) => (
-                    <Badge key={topic.id} variant="default">
-                      {locale === "en" ? topic.nameEn : topic.nameId}
-                    </Badge>
+                    <Link key={topic.id} href={`/topics/${topic.slug}`}>
+                      <Badge variant="default" className="hover:border-primary">
+                        {locale === "en" ? topic.nameEn : topic.nameId}
+                      </Badge>
+                    </Link>
                   ))}
                 </div>
               ) : null}

@@ -29,7 +29,7 @@ const MAX_UPLOADS_SIGNED_URL_TTL_SECONDS = 300;
 const DEFAULT_UPLOADS_MAX_BYTES = 25 * 1024 * 1024; // 25 MiB = 26,214,400 bytes
 
 export interface S3ClientLike {
-  send(command: unknown): Promise<unknown>;
+  send(command: unknown, options?: { abortSignal?: AbortSignal }): Promise<unknown>;
 }
 
 export type SignedUrlGenerator = (
@@ -491,6 +491,10 @@ export class S3StorageAdapter implements ObjectStorageAdapter {
     const key = validateStorageKey(input.storageKey);
     const bucketName = this.resolveBucket(input.bucket);
     const maxBytes = input.maxBytes ?? DEFAULT_UPLOADS_MAX_BYTES;
+    const abortSignal =
+      typeof input.timeoutMs === "number" && input.timeoutMs > 0
+        ? AbortSignal.timeout(input.timeoutMs)
+        : undefined;
 
     let response: { Body?: unknown; ContentLength?: number };
     try {
@@ -499,6 +503,7 @@ export class S3StorageAdapter implements ObjectStorageAdapter {
           Bucket: bucketName,
           Key: key,
         }),
+        abortSignal ? { abortSignal } : undefined,
       )) as { Body?: unknown; ContentLength?: number };
     } catch (error) {
       const classified = classifyS3Error(error);
@@ -519,8 +524,13 @@ export class S3StorageAdapter implements ObjectStorageAdapter {
       );
       throw new AppError(
         "SERVICE_UNAVAILABLE",
-        "Failed to read object from storage.",
-        { cause: error },
+        classified.status === "TIMEOUT"
+          ? "Object storage read timed out."
+          : "Failed to read object from storage.",
+        {
+          statusCode: classified.status === "TIMEOUT" ? 504 : 503,
+          cause: error,
+        },
       );
     }
 

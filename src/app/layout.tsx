@@ -12,6 +12,8 @@ import { routing } from "@/i18n/routing";
 import { getMetadataBaseUrl } from "@/lib/seo/metadata";
 import { THEME_INIT_SCRIPT } from "@/lib/theme/theme";
 
+const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+
 export const metadata: Metadata = {
   metadataBase: getMetadataBaseUrl(),
   title: {
@@ -19,6 +21,9 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.metadata.id.description,
+  ...(googleVerification
+    ? { verification: { google: googleVerification } }
+    : {}),
 };
 
 export default async function RootLayout({

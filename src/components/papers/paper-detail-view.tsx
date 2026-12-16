@@ -5,6 +5,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -22,7 +23,11 @@ export async function PaperDetailView({
   paper,
   locale,
 }: PaperDetailViewProps) {
-  const t = await getTranslations({ locale, namespace: "papers" });
+  const [t, tNav, tBreadcrumbs] = await Promise.all([
+    getTranslations({ locale, namespace: "papers" }),
+    getTranslations({ locale, namespace: "nav" }),
+    getTranslations({ locale, namespace: "breadcrumbs" }),
+  ]);
 
   const citationLabel = formatCitationSummary(paper.citationCount, {
     unknown: t("metrics.citationsUnknown"),
@@ -39,7 +44,15 @@ export async function PaperDetailView({
 
   return (
     <div className="space-y-8">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Breadcrumbs
+          ariaLabel={tBreadcrumbs("ariaLabel")}
+          items={[
+            { label: tNav("explore"), href: "/" },
+            { label: tNav("library"), href: "/papers" },
+            { label: paper.title },
+          ]}
+        />
         <Link
           href="/papers"
           className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary hover:underline"
@@ -319,9 +332,11 @@ export async function PaperDetailView({
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-2">
                   {paper.topics.map((topic) => (
-                    <Badge key={topic.id} variant="outline">
-                      {locale === "en" ? topic.nameEn : topic.nameId}
-                    </Badge>
+                    <Link key={topic.id} href={`/topics/${topic.slug}`}>
+                      <Badge variant="outline" className="hover:border-primary">
+                        {locale === "en" ? topic.nameEn : topic.nameId}
+                      </Badge>
+                    </Link>
                   ))}
                 </CardContent>
               </Card>
