@@ -13,6 +13,8 @@ export default function robots(): MetadataRoute.Robots {
           "/en/admin/",
           "/id/research-lab",
           "/en/research-lab",
+          "/id/my-research",
+          "/en/my-research",
           "/id/collections",
           "/en/collections",
           "/id/bookmarks",
