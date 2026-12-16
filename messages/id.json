@@ -339,6 +339,9 @@
     },
     "ingestion": {
       "loadingTitle": "Menyinkronkan detail paper...",
+      "previewTitle": "Pratinjau Paper Eksternal",
+      "previewNotice": "Pratinjau bersifat read-only dan belum disimpan ke katalog Knowvia. Klik tombol di bawah jika Anda ingin menyimpan rekor kanonisnya ke Perpustakaan Riset.",
+      "savingToLibrary": "Menyimpan ke Perpustakaan...",
       "errorTitle": "Gagal mengambil atau menyimpan detail paper eksternal",
       "errorDescription": "Layanan penyedia eksternal gagal merespons atau sementara tidak tersedia. Tidak ada rekor duplikat yang dibuat.",
       "ambiguousTitle": "Identitas Paper Memerlukan Tinjauan",

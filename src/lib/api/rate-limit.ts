@@ -96,3 +96,46 @@ export async function enforceAuthenticatedMutationRateLimit(
     );
   }
 }
+
+/**
+ * Enforces fail-closed IP-scoped rate limiting for public POST mutation endpoints
+ * (such as explicit external paper ingestion), rejecting with 503 if Redis degrades.
+ */
+export async function enforcePublicMutationRateLimit(
+  req: NextRequest,
+  scope: string,
+  limit: number = 20,
+  windowMs: number = 3_600_000,
+): Promise<void> {
+  const clientIp = resolveRequestClientIp(req);
+  const result = await rateLimiter.consume({
+    key: `${scope}:ip:${clientIp}`,
+    limit,
+    windowMs,
+    failMode: "closed",
+  });
+
+  if (!result.allowed) {
+    if (result.degraded) {
+      throw new AppError(
+        "SERVICE_UNAVAILABLE",
+        "Request cannot be processed while rate limiting is recovering.",
+        { statusCode: 503 },
+      );
+    }
+
+    throw new AppError(
+      "RATE_LIMITED",
+      "Too many requests. Please try again later.",
+      {
+        statusCode: 429,
+        details: [
+          {
+            retryAfterSeconds: result.retryAfterSeconds,
+            limit: result.limit,
+          },
+        ],
+      },
+    );
+  }
+}

@@ -339,6 +339,9 @@
     },
     "ingestion": {
       "loadingTitle": "Resolving paper detail...",
+      "previewTitle": "External Paper Preview",
+      "previewNotice": "This read-only preview has not been stored in Knowvia's catalog yet. Use the button below to save its canonical record into the Research Library.",
+      "savingToLibrary": "Saving to Library...",
       "errorTitle": "Unable to retrieve or save external paper detail",
       "errorDescription": "The external provider could not be reached or returned a temporary error. No duplicate record was created.",
       "ambiguousTitle": "Paper Identity Requires Review",

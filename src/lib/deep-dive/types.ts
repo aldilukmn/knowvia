@@ -85,6 +85,7 @@ export interface PublicDeepDiveDetail {
     id: string;
     slug: string;
     defaultLanguage: PublicLocale;
+    availableLanguages?: PublicLocale[];
     status: "PUBLISHED";
     isFeatured: boolean;
     publishedAt: string | null;

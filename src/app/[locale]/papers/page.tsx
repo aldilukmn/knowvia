@@ -5,14 +5,15 @@ import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/layout/container";
 import { PublicShell } from "@/components/layout/public-shell";
 import { ResearchLibraryClient } from "@/components/papers/research-library-client";
-import { siteConfig } from "@/config/site";
 import { routing } from "@/i18n/routing";
 import { getHeaderSessionUser } from "@/lib/auth/session";
+import type { PublicLocale } from "@/lib/deep-dive/types";
 import {
   parseUnifiedSearchParams,
   searchUnifiedPapers,
   type ParsedUnifiedPaperSearchQuery,
 } from "@/lib/research/search";
+import { buildLibraryMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -23,19 +24,29 @@ type PapersPageProps = {
 
 export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
-  const { locale } = await params;
-  const activeLocale = hasLocale(routing.locales, locale)
-    ? locale
-    : routing.defaultLocale;
+  searchParams,
+}: PapersPageProps): Promise<Metadata> {
+  const [{ locale }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const activeLocale = (
+    hasLocale(routing.locales, locale) ? locale : routing.defaultLocale
+  ) as PublicLocale;
   const t = await getTranslations({ locale: activeLocale, namespace: "papers" });
+  const hasSearchOrFilterParams = Object.entries(resolvedSearchParams).some(
+    ([, val]) =>
+      Array.isArray(val)
+        ? val.some((entry) => entry.trim().length > 0)
+        : typeof val === "string" && val.trim().length > 0,
+  );
 
-  return {
-    title: `${t("metaTitle")} | ${siteConfig.name}`,
+  return buildLibraryMetadata({
+    locale: activeLocale,
+    title: t("metaTitle"),
     description: t("metaDescription"),
-  };
+    hasSearchOrFilterParams,
+  });
 }
 
 function safeParseLibraryQuery(

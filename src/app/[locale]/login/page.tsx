@@ -9,6 +9,7 @@ import { routing } from "@/i18n/routing";
 import { isGoogleOAuthConfigured } from "@/lib/auth/credentials";
 import { sanitizeCallbackUrl } from "@/lib/auth/redirect";
 import { getOptionalSession } from "@/lib/auth/session";
+import { buildNoIndexPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -35,10 +36,10 @@ export async function generateMetadata({
     namespace: "auth",
   });
 
-  return {
+  return buildNoIndexPageMetadata({
     title: `${tAuth("loginTitle")} — ${siteConfig.name}`,
     description: tAuth("loginSubtitle"),
-  };
+  });
 }
 
 export default async function LoginPage({

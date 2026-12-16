@@ -135,6 +135,12 @@ export interface DeepDiveReadPrismaLike {
       }>
     >;
   };
+  deepDiveTranslation?: {
+    findMany(args: {
+      where: { deepDiveId: string };
+      select: { language: true };
+    }): Promise<Array<{ language: PublicLocale }>>;
+  };
 }
 
 export function normalizeMediaStorageKey(
@@ -559,7 +565,7 @@ export async function getPublicDeepDiveBySlug(
   const uniqueEvidenceIds = citationRefs.evidenceCitationIds;
 
   // Query 2 & 3: Batch hydration without N+1 queries
-  const [paperRows, evidenceRows, resolvedImages] = await Promise.all([
+  const [paperRows, evidenceRows, resolvedImages, translationLangRows] = await Promise.all([
     uniquePaperIds.length > 0
       ? db.paper.findMany({
           where: { id: { in: uniquePaperIds } },
@@ -599,7 +605,20 @@ export async function getPublicDeepDiveBySlug(
     resolveMediaImageUrls(sections, record.coverImage, {
       storage: deps?.storage,
     }),
+    db.deepDiveTranslation
+      ? db.deepDiveTranslation.findMany({
+          where: { deepDiveId: record.id },
+          select: { language: true },
+        })
+      : Promise.resolve([{ language: translation.language }]),
   ]);
+
+  const availableLanguages = Array.from(
+    new Set<PublicLocale>([
+      translation.language,
+      ...translationLangRows.map((row) => row.language),
+    ]),
+  );
 
   const referencedPapers: Record<string, PublicReferencedPaper> = {};
   for (const paper of paperRows) {
@@ -638,6 +657,7 @@ export async function getPublicDeepDiveBySlug(
       id: record.id,
       slug: record.slug,
       defaultLanguage: record.defaultLanguage,
+      availableLanguages,
       status: "PUBLISHED",
       isFeatured: record.isFeatured,
       publishedAt: record.publishedAt ? record.publishedAt.toISOString() : null,

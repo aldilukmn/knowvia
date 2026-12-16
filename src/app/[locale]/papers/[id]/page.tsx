@@ -5,10 +5,17 @@ import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/layout/container";
 import { PublicShell } from "@/components/layout/public-shell";
 import { PaperDetailView } from "@/components/papers/paper-detail-view";
-import { siteConfig } from "@/config/site";
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { routing } from "@/i18n/routing";
 import { getHeaderSessionUser } from "@/lib/auth/session";
+import type { PublicLocale } from "@/lib/deep-dive/types";
 import { getPublicPaperDetailById } from "@/lib/research/papers";
+import { evaluatePaperIndexability } from "@/lib/seo/indexability";
+import {
+  buildBreadcrumbJsonLd,
+  buildPaperDetailJsonLd,
+} from "@/lib/seo/json-ld";
+import { buildPaperDetailMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -34,21 +41,29 @@ export async function generateMetadata({
     paper = null;
   }
 
-  if (!paper) {
-    return {
-      title: `${t("detail.metaFallbackTitle")} | ${siteConfig.name}`,
-    };
-  }
+  const indexability = paper
+    ? evaluatePaperIndexability({
+        title: paper.title,
+        abstract: paper.abstract,
+        doi: paper.doi,
+        landingPageUrl: paper.landingPageUrl,
+        publicationYear: paper.publicationYear,
+        journalName: paper.journalName,
+        publisher: paper.publisher,
+        isCurated: paper.isCurated,
+        authorCount: paper.authors.length,
+        publishedDeepDiveCount: paper.deepDives.length,
+      })
+    : undefined;
 
-  return {
-    title: `${paper.title} | ${siteConfig.name}`,
-    description:
-      paper.abstract?.slice(0, 160) ??
-      t("metaDescription"),
-    alternates: {
-      canonical: `/${locale}/papers/${paper.id}`,
-    },
-  };
+  return buildPaperDetailMetadata({
+    locale: locale as PublicLocale,
+    paper,
+    fallbackTitle: t("detail.metaFallbackTitle"),
+    fallbackDescription: t("metaDescription"),
+    indexability,
+    includeHighwire: true,
+  });
 }
 
 export default async function PaperDetailPage({
@@ -61,19 +76,31 @@ export default async function PaperDetailPage({
 
   setRequestLocale(locale);
 
-  const [paper, sessionUser] = await Promise.all([
+  const [paper, sessionUser, tNav] = await Promise.all([
     getPublicPaperDetailById(id),
     getHeaderSessionUser(),
+    getTranslations({ locale, namespace: "nav" }),
   ]);
 
   if (!paper) {
     notFound();
   }
 
+  const typedLocale = locale as PublicLocale;
+  const jsonLd = [
+    buildPaperDetailJsonLd(paper),
+    buildBreadcrumbJsonLd([
+      { name: tNav("explore"), path: `/${typedLocale}` },
+      { name: tNav("library"), path: `/${typedLocale}/papers` },
+      { name: paper.title, path: `/${typedLocale}/papers/${paper.id}` },
+    ]),
+  ];
+
   return (
     <PublicShell user={sessionUser}>
+      <JsonLdScript data={jsonLd} />
       <PageContainer size="wide" className="py-8 md:py-10">
-        <PaperDetailView paper={paper} locale={locale as "id" | "en"} />
+        <PaperDetailView paper={paper} locale={typedLocale} />
       </PageContainer>
     </PublicShell>
   );

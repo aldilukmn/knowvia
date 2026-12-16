@@ -9,9 +9,11 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { siteConfig } from "@/config/site";
 import { routing } from "@/i18n/routing";
+import { getMetadataBaseUrl } from "@/lib/seo/metadata";
 import { THEME_INIT_SCRIPT } from "@/lib/theme/theme";
 
 export const metadata: Metadata = {
+  metadataBase: getMetadataBaseUrl(),
   title: {
     default: `${siteConfig.name} — ${siteConfig.tagline}`,
     template: `%s | ${siteConfig.name}`,

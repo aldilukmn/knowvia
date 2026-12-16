@@ -60,6 +60,49 @@ export type ResolveAndIngestResult =
       preview: NormalizedPaperMetadata;
     };
 
+export type ExternalPaperPreviewResult =
+  | {
+      status: "IN_LIBRARY";
+      paperId: string;
+      provider: ExternalPaperProvider;
+      externalId: string;
+    }
+  | {
+      status: "EXTERNAL_PREVIEW";
+      paperId: null;
+      provider: ExternalPaperProvider;
+      externalId: string;
+      preview: NormalizedPaperMetadata;
+    };
+
+function parseExternalLookupInput(
+  rawProvider: string,
+  rawExternalId: string,
+): { provider: ExternalPaperProvider; externalId: string } {
+  const providerParse = ExternalPaperProviderSchema.safeParse(
+    rawProvider.trim().toUpperCase(),
+  );
+  if (!providerParse.success) {
+    throw new AppError("VALIDATION_ERROR", "Unsupported research provider.", {
+      statusCode: 400,
+    });
+  }
+
+  const extIdParse = ProviderExternalIdSchema.safeParse(rawExternalId);
+  if (!extIdParse.success) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Invalid external paper identifier.",
+      { statusCode: 400 },
+    );
+  }
+
+  return {
+    provider: providerParse.data,
+    externalId: extIdParse.data,
+  };
+}
+
 function selectProviderAdapter(
   provider: ExternalPaperProvider,
   deps?: ResolveAndIngestDeps,
@@ -81,56 +124,11 @@ function selectProviderAdapter(
   }
 }
 
-/**
- * Resolves an external paper detail request and performs idempotent, concurrency-safe
- * ingestion through Phase 2.2's `persistNormalizedPaper()` pipeline:
- * 1. Fast-path reuse if `(provider, externalId)` already exists in PostgreSQL.
- * 2. Fetch & normalize external metadata via provider-neutral adapter.
- * 3. Resolve & persist atomically (without creating records on `AMBIGUOUS`).
- * 4. Run selective, failure-isolated secondary enrichment (Crossref / Unpaywall).
- */
-export async function resolveAndIngestExternalPaper(
-  rawProvider: string,
-  rawExternalId: string,
+async function fetchExternalMetadataReadOnly(
+  provider: ExternalPaperProvider,
+  externalId: string,
   deps?: ResolveAndIngestDeps,
-): Promise<ResolveAndIngestResult> {
-  const providerParse = ExternalPaperProviderSchema.safeParse(
-    rawProvider.trim().toUpperCase(),
-  );
-  if (!providerParse.success) {
-    throw new AppError("VALIDATION_ERROR", "Unsupported research provider.", {
-      statusCode: 400,
-    });
-  }
-  const provider = providerParse.data;
-
-  const extIdParse = ProviderExternalIdSchema.safeParse(rawExternalId);
-  if (!extIdParse.success) {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Invalid external paper identifier.",
-      { statusCode: 400 },
-    );
-  }
-  const externalId = extIdParse.data;
-
-  const db = deps?.db ?? (getPrismaClient() as unknown as PaperIdentityDb);
-
-  const existing = await findPaperByProviderExternalId(
-    db,
-    provider,
-    externalId,
-  );
-  if (existing) {
-    return {
-      status: "READY",
-      action: "REUSED",
-      paperId: existing.id,
-      provider,
-      externalId,
-    };
-  }
-
+): Promise<NormalizedPaperMetadata> {
   const adapter = selectProviderAdapter(provider, deps);
   const fetchOutcome = await isolateProviderCall(
     provider,
@@ -161,7 +159,95 @@ export async function resolveAndIngestExternalPaper(
     );
   }
 
-  const persisted = await persistNormalizedPaper(fetchOutcome.data, {
+  return fetchOutcome.data;
+}
+
+/**
+ * Strictly read-only preview/lookup for HTTP GET routes and crawlers.
+ * Performs ZERO PostgreSQL writes and ZERO Crossref/Unpaywall secondary enrichment.
+ */
+export async function previewExternalPaperReadOnly(
+  rawProvider: string,
+  rawExternalId: string,
+  deps?: ResolveAndIngestDeps,
+): Promise<ExternalPaperPreviewResult> {
+  const { provider, externalId } = parseExternalLookupInput(
+    rawProvider,
+    rawExternalId,
+  );
+  const db = deps?.db ?? (getPrismaClient() as unknown as PaperIdentityDb);
+
+  const existing = await findPaperByProviderExternalId(
+    db,
+    provider,
+    externalId,
+  );
+  if (existing) {
+    return {
+      status: "IN_LIBRARY",
+      paperId: existing.id,
+      provider,
+      externalId,
+    };
+  }
+
+  const preview = await fetchExternalMetadataReadOnly(
+    provider,
+    externalId,
+    deps,
+  );
+
+  return {
+    status: "EXTERNAL_PREVIEW",
+    paperId: null,
+    provider,
+    externalId,
+    preview,
+  };
+}
+
+/**
+ * Resolves an external paper detail request and performs idempotent, concurrency-safe
+ * ingestion through Phase 2.2's `persistNormalizedPaper()` pipeline:
+ * 1. Fast-path reuse if `(provider, externalId)` already exists in PostgreSQL.
+ * 2. Fetch & normalize external metadata via provider-neutral adapter.
+ * 3. Resolve & persist atomically (without creating records on `AMBIGUOUS`).
+ * 4. Run selective, failure-isolated secondary enrichment (Crossref / Unpaywall).
+ * Must only be invoked from explicit POST mutations, never from GET handlers.
+ */
+export async function resolveAndIngestExternalPaper(
+  rawProvider: string,
+  rawExternalId: string,
+  deps?: ResolveAndIngestDeps,
+): Promise<ResolveAndIngestResult> {
+  const { provider, externalId } = parseExternalLookupInput(
+    rawProvider,
+    rawExternalId,
+  );
+  const db = deps?.db ?? (getPrismaClient() as unknown as PaperIdentityDb);
+
+  const existing = await findPaperByProviderExternalId(
+    db,
+    provider,
+    externalId,
+  );
+  if (existing) {
+    return {
+      status: "READY",
+      action: "REUSED",
+      paperId: existing.id,
+      provider,
+      externalId,
+    };
+  }
+
+  const metadata = await fetchExternalMetadataReadOnly(
+    provider,
+    externalId,
+    deps,
+  );
+
+  const persisted = await persistNormalizedPaper(metadata, {
     db,
     lockPapers: deps?.lockPapers,
   });
@@ -177,7 +263,7 @@ export async function resolveAndIngestExternalPaper(
         PaperIdentityResolution,
         { status: "AMBIGUOUS" }
       >,
-      preview: fetchOutcome.data,
+      preview: metadata,
     };
   }
 

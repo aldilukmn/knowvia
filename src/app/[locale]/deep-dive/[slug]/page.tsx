@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import { hasLocale } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { DeepDiveReader } from "@/components/deep-dive/deep-dive-reader";
 import { PublicShell } from "@/components/layout/public-shell";
-import { siteConfig } from "@/config/site";
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { routing } from "@/i18n/routing";
 import { getHeaderSessionUser } from "@/lib/auth/session";
 import { getPublicDeepDiveBySlug } from "@/lib/deep-dive/public-read.service";
 import type { PublicLocale, ReadingDepth } from "@/lib/deep-dive/types";
+import {
+  buildBreadcrumbJsonLd,
+  buildDeepDiveJsonLd,
+} from "@/lib/seo/json-ld";
+import { buildDeepDiveDetailMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +31,12 @@ function parseInitialDepth(rawDepth?: string): ReadingDepth {
 
 export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ locale: string; slug: string }>;
-}): Promise<Metadata> {
-  const { locale, slug } = await params;
+  searchParams,
+}: DeepDivePageProps): Promise<Metadata> {
+  const [{ locale, slug }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   if (!hasLocale(routing.locales, locale)) {
     return {};
   }
@@ -41,23 +48,11 @@ export async function generateMetadata({
     detail = null;
   }
 
-  if (!detail) {
-    return {
-      title: siteConfig.name,
-    };
-  }
-
-  const canonicalPath = `/${locale}/deep-dive/${detail.deepDive.slug}`;
-  return {
-    title: detail.translation.seoTitle || detail.translation.title,
-    description:
-      detail.translation.seoDescription ||
-      detail.translation.summary ||
-      siteConfig.metadata[locale as PublicLocale].description,
-    alternates: {
-      canonical: canonicalPath,
-    },
-  };
+  return buildDeepDiveDetailMetadata({
+    locale: locale as PublicLocale,
+    detail,
+    hasDepthQueryParam: Boolean(resolvedSearchParams.depth?.trim()),
+  });
 }
 
 export default async function DeepDivePage({
@@ -71,10 +66,11 @@ export default async function DeepDivePage({
 
   setRequestLocale(locale);
 
-  const [resolvedSearchParams, detail, sessionUser] = await Promise.all([
+  const [resolvedSearchParams, detail, sessionUser, tNav] = await Promise.all([
     searchParams,
     getPublicDeepDiveBySlug(slug, locale as PublicLocale),
     getHeaderSessionUser(),
+    getTranslations({ locale, namespace: "nav" }),
   ]);
 
   if (!detail) {
@@ -82,9 +78,22 @@ export default async function DeepDivePage({
   }
 
   const initialDepth = parseInitialDepth(resolvedSearchParams.depth);
+  const typedLocale = locale as PublicLocale;
+  const jsonLd = [
+    buildDeepDiveJsonLd(typedLocale, detail),
+    buildBreadcrumbJsonLd([
+      { name: tNav("explore"), path: `/${typedLocale}` },
+      { name: tNav("deepDives"), path: `/${typedLocale}/deep-dive` },
+      {
+        name: detail.translation.title,
+        path: `/${typedLocale}/deep-dive/${detail.deepDive.slug}`,
+      },
+    ]),
+  ];
 
   return (
     <PublicShell user={sessionUser}>
+      <JsonLdScript data={jsonLd} />
       <DeepDiveReader detail={detail} initialDepth={initialDepth} />
     </PublicShell>
   );

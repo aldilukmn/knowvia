@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { AlertTriangle, BookOpen, RotateCcw } from "lucide-react";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -7,6 +8,7 @@ import { QuestionSearchBar } from "@/components/explore/question-search-bar";
 import { TopicChips } from "@/components/explore/topic-chips";
 import { PageContainer, PageSection } from "@/components/layout/container";
 import { PublicShell } from "@/components/layout/public-shell";
+import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +19,8 @@ import { getHeaderSessionUser } from "@/lib/auth/session";
 import { getPublicExploreData } from "@/lib/deep-dive/public-read.service";
 import type { PublicExploreData, PublicLocale } from "@/lib/deep-dive/types";
 import { logger } from "@/lib/logger";
+import { buildWebsiteAndOrganizationJsonLd } from "@/lib/seo/json-ld";
+import { buildExploreMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +28,31 @@ type LocaleHomePageProps = Readonly<{
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ topic?: string; q?: string }>;
 }>;
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: LocaleHomePageProps): Promise<Metadata> {
+  const { locale } = await params;
+  const activeLocale = (
+    hasLocale(routing.locales, locale) ? locale : routing.defaultLocale
+  ) as PublicLocale;
+  const [resolvedSearchParams, tMeta] = await Promise.all([
+    searchParams,
+    getTranslations({ locale: activeLocale, namespace: "meta" }),
+  ]);
+
+  const hasFilterOrQuery = Boolean(
+    resolvedSearchParams.topic?.trim() || resolvedSearchParams.q?.trim(),
+  );
+
+  return buildExploreMetadata({
+    locale: activeLocale,
+    title: tMeta("title"),
+    description: tMeta("description"),
+    hasFilterOrQuery,
+  });
+}
 
 export default async function LocaleHomePage({
   params,
@@ -69,6 +98,7 @@ export default async function LocaleHomePage({
 
   return (
     <PublicShell user={sessionUser}>
+      <JsonLdScript data={buildWebsiteAndOrganizationJsonLd(locale as PublicLocale)} />
       <PageContainer size="main">
         {/* Explore Editorial Hero + Question/Search Entry */}
         <PageSection className="pt-8 pb-6 md:pt-12 md:pb-8">

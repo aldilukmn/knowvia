@@ -129,6 +129,7 @@ export function PaperResultCard({ item }: PaperResultCardProps) {
           <Link
             href={targetHref}
             prefetch={isExternal ? false : undefined}
+            rel={isExternal ? "nofollow" : undefined}
             className="text-foreground transition-colors hover:text-primary hover:underline"
           >
             {item.title}
@@ -158,6 +159,7 @@ export function PaperResultCard({ item }: PaperResultCardProps) {
         <Link
           href={targetHref}
           prefetch={isExternal ? false : undefined}
+          rel={isExternal ? "nofollow" : undefined}
           data-testid={`open-paper-${item.resultKey}`}
           className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary hover:text-primary-hover hover:underline"
         >

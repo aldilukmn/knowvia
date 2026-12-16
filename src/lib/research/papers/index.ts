@@ -1,5 +1,7 @@
 export {
+  previewExternalPaperReadOnly,
   resolveAndIngestExternalPaper,
+  type ExternalPaperPreviewResult,
   type ResolveAndIngestDeps,
   type ResolveAndIngestResult,
 } from "./paper-ingestion.service";
