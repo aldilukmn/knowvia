@@ -55,6 +55,7 @@ export function WorkspaceNotesPanel({
   callbackPath,
 }: WorkspaceNotesPanelProps) {
   const t = useTranslations("workspace");
+  const loadErrorMessage = t("common.loadError");
   const locale = useLocale();
   const { toast } = useToast();
 
@@ -117,7 +118,7 @@ export function WorkspaceNotesPanel({
         },
       );
       if (!res.ok) {
-        setLoadError(t("common.loadError"));
+        setLoadError(loadErrorMessage);
         return null;
       }
       const json = (await res.json()) as {
@@ -131,12 +132,12 @@ export function WorkspaceNotesPanel({
       }
       return null;
     } catch {
-      setLoadError(t("common.loadError"));
+      setLoadError(loadErrorMessage);
       return null;
     } finally {
       setLoading(false);
     }
-  }, [isSignedIn, targetQuery, t, emitTargetSync]);
+  }, [isSignedIn, targetQuery, loadErrorMessage, emitTargetSync]);
 
   useEffect(() => {
     if (!isSignedIn) {

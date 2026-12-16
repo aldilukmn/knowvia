@@ -51,6 +51,7 @@ export function WorkspaceItemActions({
   callbackPath,
 }: WorkspaceItemActionsProps) {
   const t = useTranslations("workspace");
+  const loadErrorMessage = t("common.loadError");
   const { toast } = useToast();
 
   const [state, setState] = useState<WorkspaceTargetStateDto | null>(null);
@@ -127,7 +128,9 @@ export function WorkspaceItemActions({
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(targetPayload),
-    }).catch(() => undefined);
+    })
+      .then((res) => res.text())
+      .catch(() => undefined);
   }, [isSignedIn, targetType, targetId, targetPayload]);
 
   // Load initial target state and subscribe to local note count changes
@@ -176,7 +179,7 @@ export function WorkspaceItemActions({
         cache: "no-store",
       });
       if (!res.ok) {
-        setCollectionError(t("common.loadError"));
+        setCollectionError(loadErrorMessage);
         return;
       }
       const json = (await res.json()) as {
@@ -187,11 +190,11 @@ export function WorkspaceItemActions({
         setCollections(json.data.items);
       }
     } catch {
-      setCollectionError(t("common.loadError"));
+      setCollectionError(loadErrorMessage);
     } finally {
       setCollectionsLoading(false);
     }
-  }, [isSignedIn, targetType, t]);
+  }, [isSignedIn, targetType, loadErrorMessage]);
 
   useEffect(() => {
     if (collectionDialogOpen) {

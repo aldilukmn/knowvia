@@ -12,6 +12,7 @@ import { formatBytesToMb, formatWorkspaceDate } from "./workspace-format";
 
 export function HubFilesTab() {
   const t = useTranslations("workspace");
+  const loadErrorMessage = t("common.loadError");
   const locale = useLocale();
 
   const [data, setData] = useState<WorkspaceUploadedFilesResponseDto | null>(
@@ -30,7 +31,7 @@ export function HubFilesTab() {
           { method: "GET", cache: "no-store" },
         );
         if (!res.ok) {
-          setError(t("common.loadError"));
+          setError(loadErrorMessage);
           return;
         }
         const json = (await res.json()) as {
@@ -41,12 +42,12 @@ export function HubFilesTab() {
           setData(json.data);
         }
       } catch {
-        setError(t("common.loadError"));
+        setError(loadErrorMessage);
       } finally {
         setLoading(false);
       }
     },
-    [t],
+    [loadErrorMessage],
   );
 
   useEffect(() => {

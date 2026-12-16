@@ -31,6 +31,7 @@ export interface HubNotesTabProps {
 
 export function HubNotesTab({ onNotesChanged }: HubNotesTabProps) {
   const t = useTranslations("workspace");
+  const loadErrorMessage = t("common.loadError");
   const locale = useLocale();
   const { toast } = useToast();
 
@@ -71,7 +72,7 @@ export function HubNotesTab({ onNotesChanged }: HubNotesTabProps) {
           cache: "no-store",
         });
         if (!res.ok) {
-          setError(t("common.loadError"));
+          setError(loadErrorMessage);
           return null;
         }
         const json = (await res.json()) as {
@@ -88,13 +89,13 @@ export function HubNotesTab({ onNotesChanged }: HubNotesTabProps) {
         }
         return null;
       } catch {
-        setError(t("common.loadError"));
+        setError(loadErrorMessage);
         return null;
       } finally {
         setLoading(false);
       }
     },
-    [t],
+    [loadErrorMessage],
   );
 
   useEffect(() => {

@@ -31,6 +31,7 @@ export function BookmarksPageClient({
   initialPagination,
 }: BookmarksPageClientProps) {
   const t = useTranslations("workspace");
+  const loadErrorMessage = t("common.loadError");
   const locale = useLocale();
   const { toast } = useToast();
 
@@ -51,7 +52,7 @@ export function BookmarksPageClient({
           { method: "GET", cache: "no-store" },
         );
         if (!res.ok) {
-          setError(t("common.loadError"));
+          setError(loadErrorMessage);
           return;
         }
         const json = (await res.json()) as {
@@ -66,12 +67,12 @@ export function BookmarksPageClient({
           setPagination(json.data.pagination);
         }
       } catch {
-        setError(t("common.loadError"));
+        setError(loadErrorMessage);
       } finally {
         setLoading(false);
       }
     },
-    [pagination.perPage, t],
+    [pagination.perPage, loadErrorMessage],
   );
 
   const handleFilterChange = (nextType: BookmarkFilter) => {
