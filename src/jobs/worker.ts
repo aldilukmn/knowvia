@@ -79,6 +79,20 @@ export async function registerReconcileJobScheduler(
       },
     },
   );
+
+  await extractionQueue.upsertJobScheduler(
+    "reconcile-pending-chunks",
+    { every: EXTRACTION_RECONCILE_INTERVAL_MS },
+    {
+      name: "RECONCILE_PENDING_CHUNKS",
+      data: { kind: "RECONCILE_PENDING_CHUNKS" },
+      opts: {
+        attempts: 1,
+        removeOnComplete: { count: 20 },
+        removeOnFail: { count: 50 },
+      },
+    },
+  );
 }
 
 /**

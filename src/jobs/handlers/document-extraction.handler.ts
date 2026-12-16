@@ -13,11 +13,22 @@ import {
 import { storageAdapter } from "@/infrastructure/storage/s3-storage.adapter";
 import type { ObjectStorageAdapter } from "@/infrastructure/storage/storage.interface";
 import { logger } from "@/lib/logger";
+import type { ChunkSwapCitationReconciler } from "@/lib/research/chunking/paper-chunk.repository";
+import {
+  RetryableChunkingError,
+  executePaperChunkingJob,
+  finalizeExhaustedChunkingJob,
+  scheduleAutomaticChunkingAfterExtraction,
+} from "@/lib/research/chunking/paper-chunking.service";
 import {
   RetryableExtractionError,
   executeExtractionBatch,
   finalizeExhaustedExtractionBatch,
 } from "@/lib/research/extraction/paper-extraction.service";
+import {
+  reconcilePendingChunks,
+  type ReconcilePendingChunksDeps,
+} from "./reconcile-pending-chunks";
 import {
   reconcilePendingExtractions,
   type ReconcilePendingExtractionsDeps,
@@ -40,6 +51,23 @@ const ReconcileExtractionsPayloadSchema = z.object({
   requestId: z.string().optional(),
 });
 
+const ChunkPaperFilePayloadSchema = z.object({
+  kind: z.literal("CHUNK_PAPER_FILE"),
+  paperId: z.string().uuid(),
+  paperFileId: z.string().uuid(),
+  extractionGenerationId: z.string().uuid().optional(),
+  chunkGenerationId: z.string().uuid().optional(),
+  runToken: z.string().uuid().optional(),
+  forceRechunk: z.boolean().optional(),
+  requestedByUserId: z.string().uuid().optional(),
+  requestId: z.string().optional(),
+});
+
+const ReconcileChunksPayloadSchema = z.object({
+  kind: z.literal("RECONCILE_PENDING_CHUNKS"),
+  requestId: z.string().optional(),
+});
+
 export interface DocumentExtractionHandlerDeps {
   prisma?: PrismaClient;
   storage?: ObjectStorageAdapter;
@@ -48,6 +76,8 @@ export interface DocumentExtractionHandlerDeps {
   ocrPageLimit?: number;
   now?: () => number;
   reconcileDeps?: ReconcilePendingExtractionsDeps;
+  reconcileChunksDeps?: ReconcilePendingChunksDeps;
+  reconcileCitations?: ChunkSwapCitationReconciler;
 }
 
 export function createDocumentExtractionHandler(
@@ -68,8 +98,43 @@ export function createDocumentExtractionHandler(
       });
     }
 
+    if (rawKind === "RECONCILE_PENDING_CHUNKS") {
+      const parsed = ReconcileChunksPayloadSchema.parse(job.data);
+      return reconcilePendingChunks({
+        ...(deps.prisma ? { prisma: deps.prisma } : {}),
+        ...(deps.enqueue ? { enqueue: deps.enqueue } : {}),
+        ...(deps.now ? { now: deps.now } : {}),
+        ...deps.reconcileChunksDeps,
+        ...(parsed.requestId ? { requestId: parsed.requestId } : {}),
+      });
+    }
+
+    if (rawKind === "CHUNK_PAPER_FILE") {
+      const parsed = ChunkPaperFilePayloadSchema.parse(job.data);
+      return executePaperChunkingJob(
+        {
+          paperId: parsed.paperId,
+          paperFileId: parsed.paperFileId,
+          extractionGenerationId: parsed.extractionGenerationId,
+          chunkGenerationId: parsed.chunkGenerationId,
+          runToken: parsed.runToken,
+          forceRechunk: parsed.forceRechunk,
+          requestedByUserId: parsed.requestedByUserId,
+          requestId: parsed.requestId,
+          attemptsMade: job.attemptsMade,
+        },
+        {
+          prisma: deps.prisma,
+          storage: deps.storage,
+          enqueue: deps.enqueue,
+          reconcileCitations: deps.reconcileCitations,
+          now: deps.now,
+        },
+      );
+    }
+
     const parsed = ExtractPaperFilePayloadSchema.parse(job.data);
-    return executeExtractionBatch(
+    const extractionResult = await executeExtractionBatch(
       {
         paperId: parsed.paperId,
         paperFileId: parsed.paperFileId,
@@ -90,6 +155,23 @@ export function createDocumentExtractionHandler(
         now: deps.now,
       },
     );
+
+    if (
+      extractionResult.status === "COMPLETED" ||
+      extractionResult.status === "PARTIAL"
+    ) {
+      await scheduleAutomaticChunkingAfterExtraction(
+        {
+          paperId: parsed.paperId,
+          paperFileId: parsed.paperFileId,
+          extractionGenerationId: extractionResult.generationId,
+          requestId: parsed.requestId,
+        },
+        deps.enqueue ?? enqueueJob,
+      );
+    }
+
+    return extractionResult;
   };
 }
 
@@ -118,17 +200,59 @@ export async function handleTerminalExtractionFailure(
         paperId?: string;
         paperFileId?: string;
         generationId?: string;
+        extractionGenerationId?: string;
         runToken?: string;
         requestId?: string;
       }
     | undefined;
 
-  if (
-    !data ||
-    (data.kind !== undefined && data.kind !== "EXTRACT_PAPER_FILE") ||
-    !data.paperId ||
-    !data.paperFileId
-  ) {
+  if (!data || !data.paperId || !data.paperFileId) {
+    return;
+  }
+
+  if (data.kind === "CHUNK_PAPER_FILE") {
+    const extractionGenerationId =
+      data.extractionGenerationId ??
+      (err instanceof RetryableChunkingError
+        ? err.extractionGenerationId
+        : undefined);
+    const runToken =
+      data.runToken ??
+      (err instanceof RetryableChunkingError ? err.runToken : undefined);
+
+    try {
+      await finalizeExhaustedChunkingJob(
+        {
+          paperId: data.paperId,
+          paperFileId: data.paperFileId,
+          extractionGenerationId,
+          runToken,
+          attemptsMade: job.attemptsMade,
+          requestId: data.requestId,
+        },
+        {
+          prisma: deps.prisma ?? getPrismaClient(),
+          storage: deps.storage ?? storageAdapter,
+          enqueue: deps.enqueue ?? enqueueJob,
+          now: deps.now,
+        },
+      );
+    } catch (finalizeErr) {
+      logger.error(
+        {
+          queueName: QUEUE_NAMES.DOCUMENT_EXTRACTION,
+          jobId: job.id,
+          paperFileId: data.paperFileId,
+          errorName:
+            finalizeErr instanceof Error ? finalizeErr.name : "UnknownError",
+        },
+        "Failed to finalize exhausted chunking job",
+      );
+    }
+    return;
+  }
+
+  if (data.kind !== undefined && data.kind !== "EXTRACT_PAPER_FILE") {
     return;
   }
 
@@ -140,7 +264,7 @@ export async function handleTerminalExtractionFailure(
     (err instanceof RetryableExtractionError ? err.runToken : undefined);
 
   try {
-    await finalizeExhaustedExtractionBatch(
+    const finalized = await finalizeExhaustedExtractionBatch(
       {
         paperId: data.paperId,
         paperFileId: data.paperFileId,
@@ -156,6 +280,18 @@ export async function handleTerminalExtractionFailure(
         now: deps.now,
       },
     );
+
+    if (finalized.status === "PARTIAL" && generationId) {
+      await scheduleAutomaticChunkingAfterExtraction(
+        {
+          paperId: data.paperId,
+          paperFileId: data.paperFileId,
+          extractionGenerationId: generationId,
+          requestId: data.requestId,
+        },
+        deps.enqueue ?? enqueueJob,
+      );
+    }
   } catch (finalizeErr) {
     logger.error(
       {

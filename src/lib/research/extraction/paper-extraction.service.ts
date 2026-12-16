@@ -1363,6 +1363,120 @@ export async function finalizeExhaustedExtractionBatch(
   };
 }
 
+async function loadStrictlyValidatedExtractionArtifact(
+  file: PaperFileRow,
+  storage: ObjectStorageAdapter,
+  expectedGenerationId?: string,
+): Promise<ExtractionDocumentV1> {
+  if (file.accessType === "RESTRICTED_REFERENCE") {
+    throw new AppError(
+      "FORBIDDEN",
+      "Extraction artifacts are not permitted for restricted references.",
+      { statusCode: 403 },
+    );
+  }
+
+  if (file.scanStatus !== "CLEAN") {
+    throw new AppError(
+      "INVALID_STATE_TRANSITION",
+      "Document extraction is unavailable because security scan is not CLEAN.",
+      { statusCode: 409 },
+    );
+  }
+
+  if (
+    file.extractionStatus !== "COMPLETED" &&
+    file.extractionStatus !== "PARTIAL"
+  ) {
+    throw new AppError(
+      "INVALID_STATE_TRANSITION",
+      "Document extraction artifact is only accessible after COMPLETED or PARTIAL extraction.",
+      {
+        statusCode: 409,
+        details: [{ extractionStatus: file.extractionStatus }],
+      },
+    );
+  }
+
+  if (!file.extractionArtifactKey) {
+    throw new AppError("NOT_FOUND", "No extraction artifact is available.", {
+      statusCode: 404,
+    });
+  }
+
+  const fileMeta = parseExtractionMetadata(file.extractionMetadata);
+  if (expectedGenerationId && fileMeta && fileMeta.generationId !== expectedGenerationId) {
+    throw new AppError(
+      "CONFLICT",
+      "Extraction generation does not match the active file extraction generation.",
+      { statusCode: 409 },
+    );
+  }
+
+  const buf = await storage.getObjectBuffer({
+    bucket: "uploads",
+    storageKey: file.extractionArtifactKey,
+    maxBytes: MAX_PDF_UPLOAD_BYTES,
+  });
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(buf.toString("utf8"));
+  } catch (err) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Stored extraction artifact contains malformed JSON.",
+      { cause: err },
+    );
+  }
+
+  const parsed = ExtractionDocumentV1Schema.safeParse(parsedJson);
+  if (!parsed.success) {
+    throw new AppError(
+      "INTERNAL_ERROR",
+      "Stored extraction artifact failed schema validation.",
+    );
+  }
+
+  const doc = parsed.data;
+  if (
+    doc.paperId !== file.paperId ||
+    doc.paperFileId !== file.id ||
+    doc.checksumSha256 !== file.checksumSha256 ||
+    doc.pendingOcrPageCount !== 0 ||
+    (fileMeta && doc.generationId !== fileMeta.generationId) ||
+    (expectedGenerationId && doc.generationId !== expectedGenerationId)
+  ) {
+    throw new AppError(
+      "CONFLICT",
+      "Stored extraction artifact failed identity, checksum, or generation integrity verification.",
+      { statusCode: 409 },
+    );
+  }
+
+  return doc;
+}
+
+/**
+ * Worker-facing verified extraction artifact loader for Phase 2.4C chunking.
+ * Enforces CLEAN scan, COMPLETED/PARTIAL status, zero pending OCR pages, identity,
+ * checksumSha256, and generationId matching against the locked PaperFile row.
+ */
+export async function readValidatedExtractionArtifactForChunking(
+  input: {
+    file: PaperFileRow;
+    expectedGenerationId?: string;
+  },
+  deps: Pick<PaperExtractionServiceDeps, "storage"> = {},
+): Promise<ExtractionDocumentV1> {
+  const storage = deps.storage ?? storageAdapter;
+  return loadStrictlyValidatedExtractionArtifact(
+    input.file,
+    storage,
+    input.expectedGenerationId,
+  );
+}
+
 /**
  * Internal server-side accessor for Phase 2.4C chunking and verification.
  */
@@ -1412,35 +1526,6 @@ export async function readPaperFileExtractionArtifact(
     }
   }
 
-  if (file.scanStatus !== "CLEAN") {
-    throw new AppError(
-      "INVALID_STATE_TRANSITION",
-      "Document extraction is unavailable because security scan is not CLEAN.",
-      { statusCode: 409 },
-    );
-  }
-
-  if (!file.extractionArtifactKey) {
-    throw new AppError("NOT_FOUND", "No extraction artifact is available.", {
-      statusCode: 404,
-    });
-  }
-
-  const buf = await storage.getObjectBuffer({
-    bucket: "uploads",
-    storageKey: file.extractionArtifactKey,
-    maxBytes: MAX_PDF_UPLOAD_BYTES,
-  });
-
-  const parsed = ExtractionDocumentV1Schema.safeParse(
-    JSON.parse(buf.toString("utf8")),
-  );
-  if (!parsed.success) {
-    throw new AppError(
-      "INTERNAL_ERROR",
-      "Stored extraction artifact failed schema validation.",
-    );
-  }
-
-  return { file, document: parsed.data };
+  const document = await loadStrictlyValidatedExtractionArtifact(file, storage);
+  return { file, document };
 }

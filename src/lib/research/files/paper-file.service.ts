@@ -37,7 +37,10 @@ import {
 import type { ObjectStorageAdapter } from "@/infrastructure/storage/storage.interface";
 import { AppError } from "@/lib/errors/app-error";
 import { logger } from "@/lib/logger";
-import { parseExtractionMetadata } from "@/lib/research/extraction/extraction-limits";
+import {
+  type ChunkingStatus,
+  parseExtractionMetadata,
+} from "@/lib/research/extraction/extraction-limits";
 import { recordPaperAuditLog, recordPaperAuditLogSafe } from "./audit-log.service";
 import {
   MAX_PDF_UPLOAD_BYTES,
@@ -78,6 +81,16 @@ export interface PublicPaperFileExtractionSummaryDto {
   usableCharsTotal: number;
 }
 
+export interface PublicPaperFileChunkSummaryDto {
+  status: ChunkingStatus;
+  chunkCount: number;
+  totalChunkChars: number;
+  chunkerVersion: string;
+  partialCoverage: boolean;
+  chunkedAt: string | null;
+  chunkError: string | null;
+}
+
 export interface PublicPaperFileDto {
   id: string;
   paperId: string;
@@ -97,6 +110,7 @@ export interface PublicPaperFileDto {
   extractionError: string | null;
   extractedAt: string | null;
   extractionSummary: PublicPaperFileExtractionSummaryDto | null;
+  chunkSummary: PublicPaperFileChunkSummaryDto | null;
   ready: boolean;
   isOwner: boolean;
   createdAt: string;
@@ -141,6 +155,9 @@ export function toPublicPaperFileDto(
   const canSeeExtractionError =
     includeScanError || isOwner || extractionStatus !== "COMPLETED";
   const parsedExtractionMeta = parseExtractionMetadata(row.extractionMetadata);
+  const chunkingMeta = parsedExtractionMeta?.chunking;
+  const canSeeChunkError =
+    includeScanError || isOwner || (chunkingMeta && chunkingMeta.status !== "COMPLETED");
 
   return {
     id: row.id,
@@ -175,6 +192,20 @@ export function toPublicPaperFileDto(
           lowConfidencePages: parsedExtractionMeta.lowConfidencePages,
           avgOcrConfidence: parsedExtractionMeta.avgOcrConfidence,
           usableCharsTotal: parsedExtractionMeta.usableCharsTotal,
+        }
+      : null,
+    chunkSummary: chunkingMeta
+      ? {
+          status: chunkingMeta.status,
+          chunkCount: chunkingMeta.chunkCount,
+          totalChunkChars: chunkingMeta.totalChunkChars,
+          chunkerVersion: chunkingMeta.chunkerVersion,
+          partialCoverage: chunkingMeta.partialCoverage,
+          chunkedAt: chunkingMeta.completedAt,
+          chunkError:
+            canSeeChunkError && chunkingMeta.lastError
+              ? sanitizeScanError(chunkingMeta.lastError)
+              : null,
         }
       : null,
     ready: row.scanStatus === "CLEAN",

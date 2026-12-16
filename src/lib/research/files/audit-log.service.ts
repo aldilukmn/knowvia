@@ -28,12 +28,21 @@ export type PaperFileAuditAction =
   | "PAPER_FILE_EXTRACTION_RECONCILED"
   | "PAPER_FILE_EXTRACTION_RECONCILIATION_EXHAUSTED"
   | "PAPER_FILE_EXTRACTION_ARTIFACT_CLEANED"
+  | "PAPER_FILE_CHUNKING_QUEUED"
+  | "PAPER_FILE_CHUNKING_COMPLETED"
+  | "PAPER_FILE_CHUNKING_SKIPPED_NO_TEXT"
+  | "PAPER_FILE_CHUNKING_FAILED"
+  | "PAPER_FILE_CHUNKING_RECONCILED"
+  | "PAPER_FILE_CHUNKING_RECONCILIATION_EXHAUSTED"
+  | "EVIDENCE_CITATION_CREATED_FROM_CHUNK"
+  | "EVIDENCE_CITATION_CHUNK_REANCHORED"
+  | "EVIDENCE_CITATION_REVERIFICATION_REQUIRED"
   | "PAPER_DELETED";
 
 export interface RecordAuditLogInput {
   actorUserId: string | null;
   action: PaperFileAuditAction;
-  entityType: "PaperFile" | "Paper";
+  entityType: "PaperFile" | "Paper" | "EvidenceCitation" | "PaperChunk";
   entityId: string;
   beforeState?: Record<string, unknown> | null;
   afterState?: Record<string, unknown> | null;

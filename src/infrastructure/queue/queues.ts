@@ -68,6 +68,21 @@ export type DocumentExtractionJobData =
   | {
       kind: "RECONCILE_PENDING_EXTRACTIONS";
       requestId?: string;
+    }
+  | {
+      kind: "CHUNK_PAPER_FILE";
+      paperId: string;
+      paperFileId: string;
+      extractionGenerationId?: string;
+      chunkGenerationId?: string;
+      runToken?: string;
+      forceRechunk?: boolean;
+      requestedByUserId?: string;
+      requestId?: string;
+    }
+  | {
+      kind: "RECONCILE_PENDING_CHUNKS";
+      requestId?: string;
     };
 
 export interface KnowviaJobDataMap {

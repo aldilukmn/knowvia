@@ -1,6 +1,7 @@
 import {
   MIN_DOCUMENT_USABLE_CHARS,
   OCR_LOW_CONFIDENCE_THRESHOLD,
+  type ChunkingMetadataSummary,
   type ExtractedPage,
   type ExtractionDocumentV1,
   type ExtractionMetadataSummary,
@@ -249,6 +250,7 @@ export function buildExtractionMetadataSummary(input: {
   terminalReason?: string | null;
   reconcileAttempts?: number;
   lastTelemetry?: ExtractionMetadataSummary["lastTelemetry"];
+  chunking?: ChunkingMetadataSummary;
 }): ExtractionMetadataSummary {
   return {
     schemaVersion: 1,
@@ -272,5 +274,6 @@ export function buildExtractionMetadataSummary(input: {
       ? { reconcileAttempts: input.reconcileAttempts }
       : {}),
     ...(input.lastTelemetry ? { lastTelemetry: input.lastTelemetry } : {}),
+    ...(input.chunking ? { chunking: input.chunking } : {}),
   };
 }

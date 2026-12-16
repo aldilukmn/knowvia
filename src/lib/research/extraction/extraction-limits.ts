@@ -101,6 +101,33 @@ export const ExtractionTelemetrySchema = z.object({
 });
 export type ExtractionTelemetry = z.infer<typeof ExtractionTelemetrySchema>;
 
+export const ChunkingStatusSchema = z.enum([
+  "PENDING",
+  "PROCESSING",
+  "COMPLETED",
+  "SKIPPED_NO_TEXT",
+  "FAILED",
+]);
+export type ChunkingStatus = z.infer<typeof ChunkingStatusSchema>;
+
+export const ChunkingMetadataSummarySchema = z.object({
+  status: ChunkingStatusSchema,
+  chunkerVersion: z.string().min(1).max(32),
+  chunkGenerationId: z.string().uuid(),
+  extractionGenerationId: z.string().uuid(),
+  activeRunToken: z.string().uuid().nullable(),
+  chunkCount: z.number().int().min(0),
+  totalChunkChars: z.number().int().min(0),
+  partialCoverage: z.boolean(),
+  startedAt: z.string().datetime().nullable(),
+  completedAt: z.string().datetime().nullable(),
+  lastError: z.string().max(500).nullable(),
+  reconcileAttempts: z.number().int().min(0).optional(),
+});
+export type ChunkingMetadataSummary = z.infer<
+  typeof ChunkingMetadataSummarySchema
+>;
+
 export const ExtractionMetadataSummarySchema = z.object({
   schemaVersion: z.literal(1),
   generationId: z.string().uuid(),
@@ -119,6 +146,7 @@ export const ExtractionMetadataSummarySchema = z.object({
   terminalReason: z.string().nullable().optional(),
   reconcileAttempts: z.number().int().min(0).optional(),
   lastTelemetry: ExtractionTelemetrySchema.optional(),
+  chunking: ChunkingMetadataSummarySchema.optional(),
 });
 export type ExtractionMetadataSummary = z.infer<
   typeof ExtractionMetadataSummarySchema
