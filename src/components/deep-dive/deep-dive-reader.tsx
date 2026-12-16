@@ -21,10 +21,13 @@ import {
   ReadingTocSidebar,
   type TocSectionEntry,
 } from "./reading-toc-sidebar";
+import { WorkspaceItemActions } from "@/components/workspace/workspace-item-actions";
+import { WorkspaceNotesPanel } from "@/components/workspace/workspace-notes-panel";
 
 interface DeepDiveReaderProps {
   detail: PublicDeepDiveDetail;
   initialDepth?: ReadingDepth;
+  isSignedIn?: boolean;
 }
 
 function getSectionDocumentForDepth(
@@ -44,6 +47,7 @@ function getSectionDocumentForDepth(
 export function DeepDiveReader({
   detail,
   initialDepth = "detailed",
+  isSignedIn = false,
 }: DeepDiveReaderProps) {
   const locale = useLocale();
   const t = useTranslations("deepDive");
@@ -242,6 +246,15 @@ export function DeepDiveReader({
                 ) : null}
               </header>
 
+              <div className="mt-5">
+                <WorkspaceItemActions
+                  targetType="DEEP_DIVE"
+                  targetId={deepDive.id}
+                  isSignedIn={isSignedIn}
+                  callbackPath={`/${locale}/deep-dive/${deepDive.slug}`}
+                />
+              </div>
+
               <Separator className="my-7" />
 
               {/* Ordered Sections */}
@@ -296,6 +309,15 @@ export function DeepDiveReader({
                   );
                 })}
               </div>
+
+              <Separator className="my-8" />
+
+              <WorkspaceNotesPanel
+                targetType="DEEP_DIVE"
+                targetId={deepDive.id}
+                isSignedIn={isSignedIn}
+                callbackPath={`/${locale}/deep-dive/${deepDive.slug}`}
+              />
             </div>
           </article>
         </div>

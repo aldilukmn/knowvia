@@ -14,6 +14,8 @@ import type { PublicPaperDetail } from "@/lib/research/papers/paper-read.service
 import { formatCitationSummary } from "./paper-formatting";
 import { PaperDocumentWorkspace } from "./paper-document-workspace";
 import { PaperAccessStatusPill } from "./paper-result-card";
+import { WorkspaceItemActions } from "@/components/workspace/workspace-item-actions";
+import { WorkspaceNotesPanel } from "@/components/workspace/workspace-notes-panel";
 
 interface PaperDetailViewProps {
   paper: PublicPaperDetail;
@@ -98,6 +100,15 @@ export async function PaperDetailView({
         {paper.isCurated ? (
           <p className="mt-3 text-caption text-success">{t("detail.curatedNote")}</p>
         ) : null}
+
+        <div className="mt-5">
+          <WorkspaceItemActions
+            targetType="PAPER"
+            targetId={paper.id}
+            isSignedIn={isSignedIn}
+            callbackPath={`/${locale}/papers/${paper.id}`}
+          />
+        </div>
 
         <Separator className="my-6" />
 
@@ -386,6 +397,13 @@ export async function PaperDetailView({
           externalFallbackUrl={
             paper.landingPageUrl ?? paper.externalSources[0]?.sourceUrl ?? null
           }
+        />
+
+        <WorkspaceNotesPanel
+          targetType="PAPER"
+          targetId={paper.id}
+          isSignedIn={isSignedIn}
+          callbackPath={`/${locale}/papers/${paper.id}`}
         />
       </article>
     </div>

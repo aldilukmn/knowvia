@@ -94,7 +94,11 @@ export default async function DeepDivePage({
   return (
     <PublicShell user={sessionUser}>
       <JsonLdScript data={jsonLd} />
-      <DeepDiveReader detail={detail} initialDepth={initialDepth} />
+      <DeepDiveReader
+        detail={detail}
+        initialDepth={initialDepth}
+        isSignedIn={Boolean(sessionUser)}
+      />
     </PublicShell>
   );
 }
