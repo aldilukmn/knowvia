@@ -175,8 +175,15 @@ test.describe("Knowvia Phase 2.3: Unified Research Library & Detail-Triggered In
     expect(await findE2eIngestedPaperByDoi()).toBeNull();
     capturePrefetchRequests = false;
 
-    // 6. Open external paper -> triggers detail-triggered ingestion -> canonical /id/papers/<uuid>
+    // 6. Open external paper preview (read-only GET -> 0 DB writes), then explicit POST -> canonical /id/papers/<uuid>
     await extCard.getByTestId("open-paper-ext:OPENALEX:W990001001").click();
+    await page.waitForURL("**/id/papers/external/OPENALEX/W990001001");
+    await expect(
+      page.getByTestId("external-paper-preview-card"),
+    ).toBeVisible();
+    expect(await findE2eIngestedPaperByDoi()).toBeNull();
+
+    await page.getByTestId("external-paper-ingest-submit").click();
     await page.waitForURL(
       /\/id\/papers\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i,
     );

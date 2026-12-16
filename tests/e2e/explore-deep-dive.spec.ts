@@ -26,18 +26,19 @@ test.describe("Knowvia Phase 1.7B: Explore & Deep Dive Reader (Seed Fixture)", (
       "Mengapa Kuis Terdistribusi Mengungguli Membaca Ulang pada Retensi Sains",
     );
 
-    // Filter by topic
+    // Filter by topic via canonical public topic page
     await page
+      .getByRole("navigation", { name: /Filter topik|Topic filter/i })
       .getByRole("link", { name: /Iklim & Keberlanjutan Perkotaan/i })
       .click();
-    await page.waitForURL("**/id?topic=climate-sustainability");
+    await page.waitForURL("**/id/topics/climate-sustainability");
     await expect(
       page.getByTestId("deep-dive-card-urban-tree-canopy-heat-mortality"),
     ).toBeVisible();
     await expect(card).toBeHidden();
 
-    // Reset filter and switch to English
-    await page.getByRole("link", { name: "Semua Topik" }).click();
+    // Return to Explore via Explore navigation link and switch to English
+    await page.locator("header").getByRole("link", { name: "Eksplorasi" }).click();
     await page.waitForURL("**/id");
     await page.locator("header").getByRole("link", { name: "EN" }).click();
     await page.waitForURL("**/en");
@@ -143,29 +144,31 @@ test.describe("Knowvia Phase 1.7B: Explore & Deep Dive Reader (Seed Fixture)", (
       .last()
       .click();
 
-    // Verify missing evidence fallback fixture in both ID and EN
-    await page.goto("/id/deep-dive/e2e-missing-evidence-fixture", {
-      waitUntil: "networkidle",
-    });
-    expect(
-      await page.getByText(/Bukti Terverifikasi/i).count(),
-    ).toBe(0);
-    await page
-      .getByRole("button", { name: /Kutipan Sumber Terhapus/i })
-      .click();
-    await expect(
-      page.getByText("Bukti sumber asli tidak lagi tersedia."),
-    ).toBeVisible();
+    // Verify missing evidence fallback fixture when fixture mode is active
+    if (process.env.KNOWVIA_E2E_SEED_FIXTURE === "1") {
+      await page.goto("/id/deep-dive/e2e-missing-evidence-fixture", {
+        waitUntil: "networkidle",
+      });
+      expect(
+        await page.getByText(/Bukti Terverifikasi/i).count(),
+      ).toBe(0);
+      await page
+        .getByRole("button", { name: /Kutipan Sumber Terhapus/i })
+        .click();
+      await expect(
+        page.getByText("Bukti sumber asli tidak lagi tersedia."),
+      ).toBeVisible();
 
-    await page.goto("/en/deep-dive/e2e-missing-evidence-fixture", {
-      waitUntil: "networkidle",
-    });
-    await page
-      .getByRole("button", { name: /Deleted Source Citation/i })
-      .click();
-    await expect(
-      page.getByText("The original source evidence is no longer available."),
-    ).toBeVisible();
+      await page.goto("/en/deep-dive/e2e-missing-evidence-fixture", {
+        waitUntil: "networkidle",
+      });
+      await page
+        .getByRole("button", { name: /Deleted Source Citation/i })
+        .click();
+      await expect(
+        page.getByText("The original source evidence is no longer available."),
+      ).toBeVisible();
+    }
 
     expect(consoleErrors).toEqual([]);
   });

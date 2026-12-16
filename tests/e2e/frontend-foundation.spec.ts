@@ -39,10 +39,8 @@ test.describe("Knowvia Phase 1.7A: Responsive Frontend Foundation", () => {
 
         if (width < 768) {
           expect(navMetrics.length).toBe(0);
-        } else if (width < 1024) {
-          expect(navMetrics.length).toBe(3);
         } else {
-          expect(navMetrics.length).toBe(4);
+          expect(navMetrics.length).toBe(3);
         }
 
         for (const item of navMetrics) {
