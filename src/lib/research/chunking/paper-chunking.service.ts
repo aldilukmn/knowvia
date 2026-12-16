@@ -23,6 +23,7 @@ import {
   parseExtractionMetadata,
 } from "@/lib/research/extraction/extraction-limits";
 import { readValidatedExtractionArtifactForChunking } from "@/lib/research/extraction/paper-extraction.service";
+import { reconcileCitationsOnChunkSwap } from "@/lib/research/evidence/evidence-citation.service";
 import { recordPaperAuditLog } from "@/lib/research/files/audit-log.service";
 import {
   findPaperFileById,
@@ -855,7 +856,8 @@ export async function executePaperChunkingJob(
       draftChunks: chunkingResult.chunks,
       actorUserId: input.requestedByUserId ?? null,
       requestId: input.requestId,
-      reconcileCitations: deps.reconcileCitations,
+      reconcileCitations:
+        deps.reconcileCitations ?? reconcileCitationsOnChunkSwap,
     });
 
     const completedChunking: ChunkingMetadataSummary = {

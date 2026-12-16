@@ -41,6 +41,7 @@ import {
   type ChunkingStatus,
   parseExtractionMetadata,
 } from "@/lib/research/extraction/extraction-limits";
+import { detachCitationsBeforePaperFileDeletion } from "@/lib/research/evidence/evidence-citation.service";
 import { recordPaperAuditLog, recordPaperAuditLogSafe } from "./audit-log.service";
 import {
   MAX_PDF_UPLOAD_BYTES,
@@ -1339,7 +1340,14 @@ export async function deletePaperFile(
       lockedRow.accessType === "PUBLIC_DOMAIN" ||
       (isAdmin && lockedRow.uploadedBy !== input.actorUserId);
 
-    // Deleting PaperFile cascades PaperChunk via composite FK while EvidenceCitation.paperChunkId SET NULL preserves quotes/pages.
+    // Detach any referencing EvidenceCitation rows, downgrade non-REJECTED statuses to PENDING,
+    // and write AuditLog before deleting PaperFile (composite FK cascades remaining PaperChunks).
+    await detachCitationsBeforePaperFileDeletion(tx, {
+      paperFileId: lockedRow.id,
+      actorUserId: input.actorUserId,
+      requestId: input.requestId,
+    });
+
     await tx.paperFile.delete({
       where: { id: lockedRow.id },
     });

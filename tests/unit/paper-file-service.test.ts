@@ -234,6 +234,9 @@ describe("PaperFile Service Authorization, Attestation, SourceProvider & Takedow
           findFirst: vi.fn().mockResolvedValue(oaFile),
           delete: vi.fn().mockResolvedValue(oaFile),
         },
+        evidenceCitation: {
+          findMany: vi.fn().mockResolvedValue([]),
+        },
         auditLog: { create: vi.fn().mockResolvedValue({}) },
       };
       return {
